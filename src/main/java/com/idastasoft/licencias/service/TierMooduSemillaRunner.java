@@ -24,7 +24,7 @@ import java.time.LocalDate;
  * <p><b>Precios del tarifario §11.91</b> (el administrador los edita despues
  * en el Hub &gt; Catalogo &gt; planes; manda la tabla, nunca esta semilla):
  * <ul>
- *   <li>{@code moodu_plus}: PERMANENTE S/ 1.200.</li>
+ *   <li>{@code moodu_plus}: TRIENAL S/ 1.200 (HUB-11: ya no hay plazo permanente de pago).</li>
  *   <li>{@code moodu_pro}: MENSUAL S/ 299 y ANUAL S/ 2.990 (10 meses).</li>
  * </ul>
  *
@@ -39,7 +39,7 @@ import java.time.LocalDate;
 @Service
 public class TierMooduSemillaRunner {
 
-    /** PLUS es permanente (§11.91). */
+    /** PLUS es de plazo largo (HUB-11: TRIENAL, gobernado por MAX_ANIOS_LICENCIA). */
     private static final BigDecimal PRECIO_PLUS = new BigDecimal("1200.00");
     /** PRO mensual y anual (10 mensualidades). */
     private static final BigDecimal PRECIO_PRO_MENSUAL = new BigDecimal("299.00");
@@ -65,7 +65,7 @@ public class TierMooduSemillaRunner {
             ModuloCatalogo pro = modulo(TipoMoodu.PRO, PRECIO_PRO_MENSUAL, 30);
             moduloRepo.saveAll(java.util.List.of(plus, pro));
             planRepo.saveAll(java.util.List.of(
-                plan(plus, ModuloPlan.TipoPlan.PERMANENTE, PRECIO_PLUS, 0),
+                plan(plus, ModuloPlan.TipoPlan.TRIENAL, PRECIO_PLUS, 0),
                 plan(pro, ModuloPlan.TipoPlan.MENSUAL, PRECIO_PRO_MENSUAL, 0),
                 plan(pro, ModuloPlan.TipoPlan.ANUAL, PRECIO_PRO_ANUAL, 1)));
             planRepo.flush();
@@ -87,7 +87,7 @@ public class TierMooduSemillaRunner {
         m.setTipo(ModuloCatalogo.TipoLicencia.PAGA);
         m.setPrecio(precio);
         // Campos legacy: si alguien borrara los planes, la Tienda sintetiza
-        // uno coherente con el tipo (PERMANENTE para PLUS, MENSUAL para PRO).
+        // uno coherente con el tipo (TRIENAL para PLUS, MENSUAL para PRO).
         m.setVigenciaDias(vigenciaDias);
         m.setActivo(true);
         return m;

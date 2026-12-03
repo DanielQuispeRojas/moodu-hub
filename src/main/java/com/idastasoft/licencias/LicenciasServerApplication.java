@@ -193,15 +193,24 @@ public class LicenciasServerApplication {
             com.idastasoft.licencias.service.LicenciaService licenciaService,
             com.idastasoft.licencias.service.ModuloPlanService moduloPlanService) {
         return args -> {
+            // Cada conversion va en su PROPIO try: si los terminos de una
+            // licencia vieja fallan, los planes del catalogo IGUAL deben
+            // convertirse (es lo que la Tienda muestra, caso 2026-12-03).
+            int terminos = 0;
+            int planes = 0;
             try {
-                int terminos = licenciaService.convertirPermanentesDePago();
-                int planes = moduloPlanService.convertirPermanentesDePago();
-                if (terminos > 0 || planes > 0) {
-                    System.out.println("[Hub] HUB-11: " + terminos + " terminos y " + planes
-                            + " planes Permanente -> TRIENAL (desde hoy).");
-                }
+                terminos = licenciaService.convertirPermanentesDePago();
             } catch (Exception e) {
-                System.err.println("[Hub] HUB-11 migration fallida: " + e.getMessage());
+                System.err.println("[Hub] HUB-11: no se pudieron convertir terminos: " + e.getMessage());
+            }
+            try {
+                planes = moduloPlanService.convertirPermanentesDePago();
+            } catch (Exception e) {
+                System.err.println("[Hub] HUB-11: no se pudieron convertir planes: " + e.getMessage());
+            }
+            if (terminos > 0 || planes > 0) {
+                System.out.println("[Hub] HUB-11: " + terminos + " terminos y " + planes
+                        + " planes Permanente -> TRIENAL (desde hoy).");
             }
         };
     }

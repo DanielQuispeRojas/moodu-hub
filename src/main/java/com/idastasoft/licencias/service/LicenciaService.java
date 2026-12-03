@@ -265,7 +265,14 @@ public class LicenciaService {
                 Object clave = d.get("clave");
                 if (clave == null || String.valueOf(clave).isBlank()) continue;
                 LicenciaModulo t = new LicenciaModulo();
-                t.setModuloClave(String.valueOf(clave).trim());
+                String claveNormalizada = String.valueOf(clave).trim();
+                // Los modos pueden llegar con guion desde texto libre ("moodu-plus").
+                // El escritorio ya compara tolerante: aqui se canoniza para no
+                // crear un termino que el Hub no reconoce como PLUS/PRO.
+                TipoMoodu tierClave = TipoMoodu.deClaveCatalogo(
+                        claveNormalizada.replace('-', '_').replace(' ', '_'));
+                if (tierClave != null) claveNormalizada = tierClave.claveCatalogo();
+                t.setModuloClave(claveNormalizada);
                 try {
                     t.setPlan(LicenciaModulo.PlanModulo.valueOf(
                             String.valueOf(d.getOrDefault("plan", "MENSUAL")).toUpperCase()));
@@ -291,6 +298,15 @@ public class LicenciaService {
                             + " no puede superar " + maxAnios() + " años.");
                 }
                 if (t.getPlan() == LicenciaModulo.PlanModulo.TRIENAL) t.setPeriodos(1);
+                // HUB-11 / H-06: la periodicidad de un MODO no la elige el
+                // panel: PLUS solo TRIENAL y PRO solo MENSUAL/ANUAL (el catalogo
+                // ya lo valida al crear planes; aqui se valida el TERMINO).
+                TipoMoodu tier = TipoMoodu.deClaveCatalogo(t.getModuloClave());
+                if (tier != null && !tier.admiteAlta(t.getPlan().name())) {
+                    throw new IllegalArgumentException("MOODU " + tier.name() + " solo admite "
+                            + String.join(" o ", tier.periodicidadesAlta())
+                            + " (no " + t.getPlan().name() + ").");
+                }
                 Object ini = d.get("fechaInicio");
                 if (ini != null && !String.valueOf(ini).isBlank()) {
                     try {

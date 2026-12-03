@@ -269,10 +269,7 @@
                   <div class="col-4">
                     <label class="form-label small mb-0">Plan</label>
                     <select v-model="terminoDe(op.clave).plan" class="form-select form-select-sm">
-                      <option value="MENSUAL">Mensual</option>
-                      <option value="ANUAL">Anual</option>
-                      <option value="TRIENAL">Plan de {{ numeroAnios() }} años</option>
-                      <option v-if="op.tipo === 'GRATIS'" value="PERMANENTE">Sin vencimiento (gratis)</option>
+                      <option v-for="pl in planesDeModulo(op)" :key="pl" :value="pl">{{ etiquetaPlanOpcion(pl) }}</option>
                     </select>
                   </div>
                   <div class="col-3" v-if="terminoDe(op.clave).plan !== 'PERMANENTE' && terminoDe(op.clave).plan !== 'TRIENAL'">
@@ -282,6 +279,26 @@
                   <div class="col-5">
                     <label class="form-label small mb-0">Inicio</label>
                     <input v-model="terminoDe(op.clave).fechaInicio" type="date" class="form-control form-control-sm" />
+                  </div>
+                </div>
+              </div>
+              <!-- Claves manuales ya existentes: tambien se pueden desmarcar. -->
+              <div v-for="clave in opcionesExtra()" :key="clave" class="border rounded p-2 mb-1">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" :id="'lice-extra-'+clave"
+                         :value="clave" v-model="licEditando.modulosSel" />
+                  <label class="form-check-label small fw-semibold" :for="'lice-extra-'+clave">{{ clave }} (clave manual)</label>
+                </div>
+                <div v-if="licEditando.modulosSel.includes(clave)" class="row g-1 mt-1">
+                  <div class="col-4">
+                    <label class="form-label small mb-0">Plan</label>
+                    <select v-model="terminoDe(clave).plan" class="form-select form-select-sm">
+                      <option v-for="pl in planesDeModulo({ clave })" :key="pl" :value="pl">{{ etiquetaPlanOpcion(pl) }}</option>
+                    </select>
+                  </div>
+                  <div class="col-8">
+                    <label class="form-label small mb-0">Inicio</label>
+                    <input v-model="terminoDe(clave).fechaInicio" type="date" class="form-control form-control-sm" />
                   </div>
                 </div>
               </div>
@@ -2499,6 +2516,38 @@ createApp({
       if (l.vigenciaUnidad === 'ANIO') return { plan: 'ANUAL', periodos: Math.max(1, l.vigenciaValor || 1) }
       return { plan: 'MENSUAL', periodos: l.vigenciaUnidad === 'DIAS' ? 1 : Math.max(1, l.vigenciaValor || 1) }
     }
+    // HUB-11 / 2026-12-03: los MODOS tienen periodicidad propia. Plus solo
+    // TRIENAL (no existe el permanente de pago) y Pro solo MENSUAL/ANUAL.
+    // Un termino legacy PERMANENTE de un modulo de PAGA se normaliza a TRIENAL
+    // al abrir el editor: si se reenvia tal cual, el backend rechaza TODO el
+    // PUT y parece que "no se guarda" el check recien marcado.
+    function claveTier(clave) {
+      return String(clave || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+    }
+    function planesDeModulo(op) {
+      const c = claveTier(op && op.clave)
+      if (c === 'moodu_plus') return ['TRIENAL']
+      if (c === 'moodu_pro') return ['MENSUAL', 'ANUAL']
+      if (op && op.tipo === 'GRATIS') return ['PERMANENTE']
+      return ['MENSUAL', 'ANUAL', 'TRIENAL']
+    }
+    function etiquetaPlanOpcion(pl) {
+      if (pl === 'TRIENAL') return 'Plan de ' + numeroAnios() + ' años'
+      if (pl === 'ANUAL') return 'Anual'
+      if (pl === 'MENSUAL') return 'Mensual'
+      return 'Sin vencimiento (gratis)'
+    }
+    function planValidoPara(clave, plan) {
+      const op = opcionesModulos.value.find(o => o.clave === clave)
+      const planes = planesDeModulo(op)
+      return planes.includes(plan) ? plan : planes[planes.length - 1]
+    }
+    function opcionesExtra() {
+      const l = licEditando.value
+      if (!l || !l.terminos) return []
+      const conocidas = new Set(opcionesModulos.value.map(o => o.clave))
+      return Object.keys(l.terminos).filter(c => !conocidas.has(c))
+    }
     function fechaHoyISO() {
       const d = new Date()
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -2514,7 +2563,7 @@ createApp({
         const c = t.clave || t.moduloClave
         if (!c) continue
         map[c] = {
-          plan: ['PERMANENTE', 'MENSUAL', 'ANUAL', 'TRIENAL'].includes(t.plan) ? t.plan : 'MENSUAL',
+          plan: planValidoPara(c, t.plan),
           periodos: Math.max(1, t.periodos || 1),
           fechaInicio: String(t.fechaInicio || '').substring(0, 10) || fechaHoyISO()
         }
@@ -2523,13 +2572,12 @@ createApp({
         const h = planHeredado(l)
         const ini = String(l.fechaInicio || '').substring(0, 10) || fechaHoyISO()
         for (const m of l.modulos) {
-          if (m && !map[m]) map[m] = { plan: h.plan, periodos: h.periodos, fechaInicio: ini }
+          if (m && !map[m]) map[m] = { plan: planValidoPara(m, h.plan), periodos: h.periodos, fechaInicio: ini }
         }
       }
       return map
     }
     function editarLic(l) {
-      const sel = new Set(opcionesModulos.value.map(o => o.clave))
       const terms = terminosIniciales(l)
       licEditando.value = {
         ...l,
@@ -2540,8 +2588,10 @@ createApp({
         // Lo que tiene la licencia queda MARCADO: `terms` sale de `detalles`
         // (el Hub lo devuelve EAGER). Antes se leia t.clave de un campo que no
         // existe (es `moduloClave`), por eso aparecian todos desmarcados.
-        modulosSel: Object.keys(terms).filter(m => sel.has(m)),
-        modulosExtra: Object.keys(terms).filter(m => !sel.has(m)).join(', '),
+        // TODOS los terminos existentes entran como seleccionados (incluso
+        // claves manuales): asi se pueden desmarcar y se conserva su plan.
+        modulosSel: Object.keys(terms),
+        modulosExtra: '',
         terminos: terms
       }
       moduloParaAgregar.value = ''
@@ -2552,8 +2602,15 @@ createApp({
       const l = licEditando.value
       if (!l.terminos) l.terminos = {}
       if (!l.terminos[clave]) {
-        const h = planHeredado(l)
-        l.terminos[clave] = { plan: h.plan, periodos: h.periodos, fechaInicio: fechaHoyISO() }
+        const op = opcionesModulos.value.find(o => o.clave === clave)
+        const planes = planesDeModulo(op)
+        const h = (claveTier(clave) === 'moodu_plus' || claveTier(clave) === 'moodu_pro')
+          ? { plan: planes[0], periodos: 1 } : planHeredado(l)
+        l.terminos[clave] = {
+          plan: planValidoPara(clave, h.plan),
+          periodos: (h.plan === 'PERMANENTE' || h.plan === 'TRIENAL') ? 1 : Math.max(1, h.periodos || 1),
+          fechaInicio: fechaHoyISO()
+        }
       }
       return l.terminos[clave]
     }
@@ -2561,12 +2618,15 @@ createApp({
       const l = licEditando.value
       const det = []
       for (const clave of (l.modulosSel || [])) {
-        const t = (l.terminos && l.terminos[clave]) || { plan: 'MENSUAL', periodos: 1 }
-        det.push({ clave, plan: t.plan || 'MENSUAL',
-          periodos: (t.plan === 'PERMANENTE' || t.plan === 'TRIENAL') ? 1 : Math.max(1, t.periodos || 1),
+        const planes = planesDeModulo(opcionesModulos.value.find(o => o.clave === clave))
+        const t = (l.terminos && l.terminos[clave]) || { plan: planes[planes.length - 1], periodos: 1 }
+        const plan = planValidoPara(clave, t.plan || planes[planes.length - 1])
+        det.push({ clave, plan,
+          periodos: (plan === 'PERMANENTE' || plan === 'TRIENAL') ? 1 : Math.max(1, t.periodos || 1),
           fechaInicio: (t.fechaInicio || fechaHoyISO()).substring(0, 10) })
       }
-      // Extras fuera de catalogo: plan Mensual x1 desde hoy.
+      // Claves manuales NUEVAS (aun no en terminos): entran Mensual x1 desde hoy.
+      // Las que ya existian estan en modulosSel y conservan su plan original.
       for (const m of (l.modulosExtra || '').split(',').map(s => s.trim()).filter(Boolean)) {
         if (!det.some(d => d.clave === m)) {
           det.push({ clave: m, plan: 'MENSUAL', periodos: 1, fechaInicio: fechaHoyISO() })
@@ -2602,14 +2662,18 @@ createApp({
       return d.length ? d : (Array.isArray(l?.modulos) ? l.modulos.map(m => ({ clave: m, vigente: true })) : [])
     }
     function etiquetaPlan(t) {
-      if (t.plan === 'PERMANENTE') return 'Sin vencimiento (gratis)'
+      if (t.plan === 'PERMANENTE') return (t.tipo === 'GRATIS' || t.gratuito) ? 'Sin vencimiento (gratis)' : 'Sin vencimiento (legacy)'
       if (t.plan === 'TRIENAL') return `Plan de ${numeroAnios()} años`
       if (t.plan === 'ANUAL') return `Anual x${t.periodos || 1}`
       return `Mensual x${t.periodos || 1}`
     }
     function etiquetaTermino(m) {
       if (!m.plan) return m.clave
-      const exp = m.expiracion && m.expiracion !== 'PERMANENTE' ? fmtFecha(m.expiracion) : 'permanente'
+      // El listado NO trae `expiracion` calculada (solo el detalle por modulo
+      // la tiene): no afirmar "permanente" cuando en realidad es TRIENAL/ANUAL.
+      const exp = m.expiracion && m.expiracion !== 'PERMANENTE'
+        ? fmtFecha(m.expiracion)
+        : (m.plan === 'PERMANENTE' ? 'sin vencimiento' : 'segun plan')
       return `${m.clave}: ${etiquetaPlan(m).toLowerCase()} (vence ${exp})`
     }
     // ─── PLAN COMPRAPE (docs/comprape.md R8/R9) ───
@@ -2956,6 +3020,7 @@ createApp({
       hacerLogin, logout, cargar,
       crearLicencia, crearPaquete, crearModulo, crearVersion, verDisp, desactivar, eliminarMaq,
       editarLic, guardarLic, revocarLic, verLic, editarDesdeVer, terminoDe,
+      claveTier, planesDeModulo, etiquetaPlanOpcion, planValidoPara, opcionesExtra,
       modsDe, detallesDe, etiquetaPlan, etiquetaTermino, fmtFecha,
       comprapePlan, comprapeForm, comprapeMsg, comprapeOk, comprapeGuardando,
       cargarPlanComprape, guardarPlanComprape,

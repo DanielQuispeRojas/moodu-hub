@@ -17,7 +17,7 @@ import java.util.Set;
  *   <li>Si no trae ninguna =&gt; <b>GRATIS</b> (el que todos pueden tener).</li>
  * </ul>
  * Asi los plazos los trae cada modulo de la licencia por su cuenta
- * ({@link LicenciaModulo}: PLUS es PERMANENTE, PRO es MENSUAL o ANUAL) sin
+ * ({@link LicenciaModulo}: PLUS es TRIENAL, PRO es MENSUAL o ANUAL; HUB-11) sin
  * duplicar el dato, y "Mejorar Plan" en la Tienda funciona igual que para
  * cualquier otro modulo.
  *
@@ -37,7 +37,7 @@ public enum TipoMoodu {
     PLUS,
     PRO;
 
-    /** Clave de catalogo del PLUS (plan PERMANENTE). */
+    /** Clave de catalogo del PLUS (plan TRIENAL desde HUB-11). */
     public static final String CLAVE_PLUS = "moodu_plus";
     /** Clave de catalogo del PRO (plan MENSUAL o ANUAL). */
     public static final String CLAVE_PRO = "moodu_pro";
@@ -82,7 +82,7 @@ public enum TipoMoodu {
      * Tipo al que pertenece una CLAVE DE CATALOGO ({@code moodu_plus} /
      * {@code moodu_pro}), o null si el modulo no es un tier del sistema.
      * Lo usa el Hub para validar la periodicidad del plan al guardarlo: PLUS
-     * solo PERMANENTE, PRO solo MENSUAL o ANUAL.
+     * TRIENAL (PERMANENTE solo se lee de legado), PRO solo MENSUAL o ANUAL.
      */
     public static TipoMoodu deClaveCatalogo(String clave) {
         if (clave == null || clave.isBlank()) return null;

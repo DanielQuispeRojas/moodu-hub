@@ -178,8 +178,8 @@ public class ModuloPlanService {
 
     /**
      * Un modulo que es un TIER de MOODU ({@code moodu_plus} / {@code moodu_pro})
-     * solo admite las periodicidades de su tipo: PLUS es permanente y PRO es
-     * mensual o anual (nunca permanente, §11.91). Un modulo normal no se
+     * solo admite las periodicidades de su tipo: PLUS es TRIENAL (HUB-11) y PRO
+     * es mensual o anual (nunca permanente). Un modulo normal no se
      * restringe.
      *
      * @throws IllegalArgumentException con el motivo (lo ve el panel)
