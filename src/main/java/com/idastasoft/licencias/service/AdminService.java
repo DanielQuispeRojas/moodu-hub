@@ -16,7 +16,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Credenciales del administrador del MOODU Hub.
+ * Credenciales del administrador del KUSKA Hub.
  * Prioridad: variables de entorno (ADMIN_USER, ADMIN_PASSWORD, ADMIN_NAME) ->
  * en produccion SIEMPRE desde entorno. Fallback: admin-credentials.json (dev).
  * Las claves se comparan con BCrypt (si empiezan con $2a$/$2b$ se usa matches();
@@ -35,7 +35,7 @@ public class AdminService {
     private String envUsuario;
     @Value("${ADMIN_PASSWORD:}")
     private String envPassword;
-    @Value("${ADMIN_NAME:Administrador MOODU}")
+    @Value("${ADMIN_NAME:Administrador KUSKA}")
     private String envNombre;
 
     private List<Map<String, String>> usuarios = new ArrayList<>();
@@ -52,7 +52,7 @@ public class AdminService {
             usuarios.add(Map.of(
                 "usuario", envUsuario.trim(),
                 "clave", claveRaw,
-                "nombre", envNombre == null || envNombre.isBlank() ? "Administrador MOODU" : envNombre
+                "nombre", envNombre == null || envNombre.isBlank() ? "Administrador KUSKA" : envNombre
             ));
             if (!esHashBcrypt(claveRaw)) {
                 log.warn("ADVERTENCIA: ADMIN_PASSWORD no tiene hash BCrypt. "

@@ -13,7 +13,7 @@ import java.math.BigDecimal;
  * <p>Catalogo cerrado con los packs que el administrador define (5 / 10 / 15 por
  * defecto; puede agregar otros). Cada pack tiene DOS formas de pago:
  * <b>por mensualidad</b> o <b>permanente</b>. Los precios se editan en el Hub
- * y se muestran en la Tienda de MOODU (menu Dispositivos).</p>
+ * y se muestran en la Tienda de KUSKA (menu Dispositivos).</p>
  *
  * <p>Precio nulo = ese pack no se ofrece todavia (la Tienda lo oculta). Es el
  * default seguro: un pack sin precio nunca se puede "comprar" gratis.</p>

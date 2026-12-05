@@ -4,9 +4,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Valoracion + comentario de un usuario/correo sobre MOODU (sistema) o sobre un
+ * Valoracion + comentario de un usuario/correo sobre KUSKA (sistema) o sobre un
  * modulo del catalogo. Un mismo correo solo puede tener UNA valoracion por
- * destino: el destino es el sistema (moodu) o un modulo (clave). Guarda
+ * destino: el destino es el sistema (kuska) o un modulo (clave). Guarda
  * fechaCreacion y fechaModificacion; el ordenamiento siempre usa fechaModificacion
  * ("ordenado por ultimo cambio").
  */
@@ -18,7 +18,7 @@ public class Valoracion {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Destino de la valoracion: "moodu" (sistema) o una clave de modulo. */
+    /** Destino de la valoracion: "kuska" (sistema) o una clave de modulo. */
     @Column(nullable = false, length = 100)
     private String destino;
 

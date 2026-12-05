@@ -33,7 +33,7 @@ public class ParametroService {
     /**
      * Catalogo publico de normativas (REQ-HUB-NORMATIVAS-01 / HUB-10). Lo edita
      * el ADMIN en caliente: si el repo se muda, cambia el parametro y ningun
-     * MOODU necesita recompilar. Los defaults son el repo publico actual.
+     * KUSKA necesita recompilar. Los defaults son el repo publico actual.
      */
     public static final String NORMATIVAS_REPO_URL = "NORMATIVAS_REPO_URL";
     public static final String NORMATIVAS_MANIFEST_URL = "NORMATIVAS_MANIFEST_URL";
@@ -209,7 +209,7 @@ public class ParametroService {
     /**
      * Contrato publico de normativas (HUB-10). El Hub es la UNICA fuente de la
      * ubicacion del catalogo: asi un cambio de hosting del repo no obliga a
-     * recompilar ningun MOODU.
+     * recompilar ningun KUSKA.
      *
      * <p>Sin parametro se publica el fallback embebido con aviso; una URL
      * mal escrita NO se propaga como activa (se cae al fallback y se avisa).

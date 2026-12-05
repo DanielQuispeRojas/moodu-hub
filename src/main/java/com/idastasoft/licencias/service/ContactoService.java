@@ -8,7 +8,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Map;
 
 /**
- * Medios de contacto del soporte de MOODU (REQ-HUB-PLANES-01).
+ * Medios de contacto del soporte de KUSKA (REQ-HUB-PLANES-01).
  *
  * <p>Viven en BD (tabla {@code hub_contacto}, fila unica): el disco del
  * hosting es efimero y lo escrito en un archivo se pierde en cada

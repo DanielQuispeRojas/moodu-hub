@@ -58,7 +58,7 @@ public class PlanComprape {
 
     /**
      * Items publicados/consumidos del cupo. Lo escribe la publicacion (Fase 3):
-     * MOODU solo lo muestra, jamas lo decide.
+     * KUSKA solo lo muestra, jamas lo decide.
      */
     @Column(nullable = false)
     private int itemsPublicados = 0;

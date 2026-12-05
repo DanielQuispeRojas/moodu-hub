@@ -6,7 +6,7 @@ import com.idastasoft.licencias.model.LicenciaPack;
 import com.idastasoft.licencias.model.Maquina;
 import com.idastasoft.licencias.model.ModuloCatalogo;
 import com.idastasoft.licencias.model.PackDispositivos;
-import com.idastasoft.licencias.model.TipoMoodu;
+import com.idastasoft.licencias.model.TipoKuska;
 import com.idastasoft.licencias.repository.LicenciaModuloRepo;
 import com.idastasoft.licencias.repository.LicenciaPackRepo;
 import com.idastasoft.licencias.repository.LicenciaRepo;
@@ -62,7 +62,7 @@ public class LicenciaService {
     /**
      * Estado del marketplace Comprape de una licencia (docs/comprape.md 4.2, R8/R9).
      * SOLO LECTURA como consultarEstado(): no registra ni activa maquina alguna, para
-     * que MOODU lo pueda consultar seguido (el countdown de 15 dias se refresca sin
+     * que KUSKA lo pueda consultar seguido (el countdown de 15 dias se refresca sin
      *VALIDAR y sin consumir cupo de maquinas).
      */
     @Transactional(readOnly = true)
@@ -166,17 +166,17 @@ public class LicenciaService {
         String claveNorm = moduloClave.trim().toLowerCase();
         ModuloCatalogo m = moduloRepo.findByClave(claveNorm);
         if (m == null || !m.isActivo()) {
-            error.put("mensaje", "Ese modulo no existe en el catalogo de MOODU.");
+            error.put("mensaje", "Ese modulo no existe en el catalogo de KUSKA.");
             return error;
         }
         if (m.getTipo() != ModuloCatalogo.TipoLicencia.GRATIS) {
             // No lo Activamos de a poco: un modulo de paga se compra con soporte.
-            error.put("mensaje", "El modulo " + m.getNombre() + " es de pago; su activacion la realiza el soporte de MOODU.");
+            error.put("mensaje", "El modulo " + m.getNombre() + " es de pago; su activacion la realiza el soporte de KUSKA.");
             return error;
         }
         if (m.getPrecio() != null && m.getPrecio().compareTo(BigDecimal.ZERO) > 0) {
             error.put("mensaje", "El modulo " + m.getNombre() + " tiene precio (" + m.getPrecio()
-                    + "); su activacion la realiza el soporte de MOODU.");
+                    + "); su activacion la realiza el soporte de KUSKA.");
             return error;
         }
 
@@ -266,10 +266,10 @@ public class LicenciaService {
                 if (clave == null || String.valueOf(clave).isBlank()) continue;
                 LicenciaModulo t = new LicenciaModulo();
                 String claveNormalizada = String.valueOf(clave).trim();
-                // Los modos pueden llegar con guion desde texto libre ("moodu-plus").
+                // Los modos pueden llegar con guion desde texto libre ("kuska-plus").
                 // El escritorio ya compara tolerante: aqui se canoniza para no
                 // crear un termino que el Hub no reconoce como PLUS/PRO.
-                TipoMoodu tierClave = TipoMoodu.deClaveCatalogo(
+                TipoKuska tierClave = TipoKuska.deClaveCatalogo(
                         claveNormalizada.replace('-', '_').replace(' ', '_'));
                 if (tierClave != null) claveNormalizada = tierClave.claveCatalogo();
                 t.setModuloClave(claveNormalizada);
@@ -301,9 +301,9 @@ public class LicenciaService {
                 // HUB-11 / H-06: la periodicidad de un MODO no la elige el
                 // panel: PLUS solo TRIENAL y PRO solo MENSUAL/ANUAL (el catalogo
                 // ya lo valida al crear planes; aqui se valida el TERMINO).
-                TipoMoodu tier = TipoMoodu.deClaveCatalogo(t.getModuloClave());
+                TipoKuska tier = TipoKuska.deClaveCatalogo(t.getModuloClave());
                 if (tier != null && !tier.admiteAlta(t.getPlan().name())) {
-                    throw new IllegalArgumentException("MOODU " + tier.name() + " solo admite "
+                    throw new IllegalArgumentException("KUSKA " + tier.name() + " solo admite "
                             + String.join(" o ", tier.periodicidadesAlta())
                             + " (no " + t.getPlan().name() + ").");
                 }
@@ -472,7 +472,7 @@ public class LicenciaService {
             if (!tipoDe(l).maquinasIlimitadas() && activas >= maquinasEfectivas(l)) {
                 return Map.of("ok", false, "mensaje",
                     "Ha superado el numero de maquinas permitidas (" + maquinasEfectivas(l)
-                        + "). Desligue una maquina en su cuenta de MOODU, amplie su licencia o "
+                        + "). Desligue una maquina en su cuenta de KUSKA, amplie su licencia o "
                         + "compre un pack de dispositivos adicionales.");
             }
             m = new Maquina();
@@ -519,15 +519,15 @@ public class LicenciaService {
         return bloqueLicencia(l, maquinaRepo.countByLicenciaIdAndActivaTrue(l.getId()));
     }
 
-    // ─── TIPO DE MOODU (GRATIS / PLUS / PRO) ──────────────────────────
+    // ─── TIPO DE KUSKA (GRATIS / PLUS / PRO) ──────────────────────────
 
     /**
-     * Tipo de MOODU de la licencia, deducido de sus modulos
-     * ({@code moodu_pro} &gt; {@code moodu_plus} &gt; GRATIS). Es la MISMA verdad
+     * Tipo de KUSKA de la licencia, deducido de sus modulos
+     * ({@code kuska_pro} &gt; {@code kuska_plus} &gt; GRATIS). Es la MISMA verdad
      * que ve la Tienda: no hay un campo mas que pueda contradecirla.
      */
-    public TipoMoodu tipoDe(Licencia l) {
-        return TipoMoodu.deLicencia(modulosHabilitados(l));
+    public TipoKuska tipoDe(Licencia l) {
+        return TipoKuska.deLicencia(modulosHabilitados(l));
     }
 
     /**
@@ -579,7 +579,7 @@ public class LicenciaService {
      * revienta en runtime con "too many arguments").
      */
     private Map<String, Object> bloqueLicencia(Licencia l, long maquinasActivas) {
-        TipoMoodu tipo = tipoDe(l);
+        TipoKuska tipo = tipoDe(l);
         Map<String, Object> res = new LinkedHashMap<>();
         res.put("ok", true);
         res.put("mensaje", "Licencia valida");
@@ -596,8 +596,8 @@ public class LicenciaService {
         res.put("dispositivosActivos", maquinasActivas);
         res.put("expiracion", calcularExpiracion(l) != null ? calcularExpiracion(l).toString() : "INDEFINIDO");
         res.put("vigente", true);
-        // Tipo de MOODU y que habilita (el core aplica las capacidades).
-        res.put("tipoMoodu", tipo.name());
+        // Tipo de KUSKA y que habilita (el core aplica las capacidades).
+        res.put("tipoKuska", tipo.name());
         res.put("capacidades", tipo.capacidades());
         res.put("dispositivosIlimitados", tipo.maquinasIlimitadas());
         return res;
@@ -631,14 +631,14 @@ public class LicenciaService {
                 ? "La licencia ha expirado. Renuevela para continuar." : "La licencia esta desactivada.");
             return res;
         }
-        TipoMoodu tipo = tipoDe(l);
+        TipoKuska tipo = tipoDe(l);
         LicenciaPack lp = packDispositivosService.packDe(l);
         PackDispositivos pack = lp == null ? null : packDispositivosService.pack(lp.getCodigo());
         long activas = maquinaRepo.countByLicenciaIdAndActivaTrue(l.getId());
 
         res.put("ok", true);
         res.put("mensaje", "Cupo de dispositivos");
-        res.put("tipoMoodu", tipo.name());
+        res.put("tipoKuska", tipo.name());
         res.put("ilimitados", tipo.maquinasIlimitadas());
         res.put("base", l.getMaquinasPermitidas());
         res.put("extra", packDispositivosService.dispositivosExtraDe(l));
@@ -654,7 +654,7 @@ public class LicenciaService {
         res.put("packs", packDispositivosService.catalogo());
         // Con PRO el pack no hace falta: lo dice claro para que no se cobre de mas.
         res.put("motivoNoHacefalta", tipo.maquinasIlimitadas()
-            ? "MOODU Pro ya incluye dispositivos ilimitados: no necesita packs."
+            ? "KUSKA Pro ya incluye dispositivos ilimitados: no necesita packs."
             : null);
         return res;
     }
@@ -662,7 +662,7 @@ public class LicenciaService {
     /**
      * Compra (o reemplaza) el pack de dispositivos de la licencia. UNA compra =
      * un pack activo: el nuevo reemplaza al anterior y el cupo queda en
-     * base + el nuevo. El pago lo realiza MOODU fuera del Hub (hoy presencial,
+     * base + el nuevo. El pago lo realiza KUSKA fuera del Hub (hoy presencial,
      * §11.90): aca queda el registro; el admin puede ajustar el plan si hace
      * falta.
      *
@@ -677,10 +677,10 @@ public class LicenciaService {
         if (!l.isActiva() || !estaVigente(l)) {
             return Map.of("ok", false, "mensaje", "La licencia no esta vigente: no se puede ampliar el cupo.");
         }
-        TipoMoodu tipo = tipoDe(l);
+        TipoKuska tipo = tipoDe(l);
         if (tipo.maquinasIlimitadas()) {
             return Map.of("ok", false, "mensaje",
-                "MOODU Pro ya incluye dispositivos ilimitados: no necesita packs.");
+                "KUSKA Pro ya incluye dispositivos ilimitados: no necesita packs.");
         }
         PackDispositivos p = packDispositivosService.pack(codigo);
         if (p == null || !p.isActivo()) {

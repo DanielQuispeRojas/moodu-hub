@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Versionado del sistema MOODU (el instalador completo). El admin del Hub
+ * Versionado del sistema KUSKA (el instalador completo). El admin del Hub
  * programa versiones acumulando varios cambios; el desktop compara su version
  * local contra versionDisponible y muestra banner de actualizacion.
  */

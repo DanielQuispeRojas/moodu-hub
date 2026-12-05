@@ -17,7 +17,7 @@ class ValoracionServiceTest {
     private Valoracion valoracion() {
         Valoracion v = new Valoracion();
         v.setId(1L);
-        v.setDestino("moodu");
+        v.setDestino("kuska");
         v.setCorreo("da12328.dq@gmail.com");
         v.setPuntaje(3);
         v.setFechaCreacion(LocalDateTime.now().minusDays(2));
@@ -38,10 +38,10 @@ class ValoracionServiceTest {
     @Test
     void listaPublica_enmascaraCorreo() {
         ValoracionRepo repo = mock(ValoracionRepo.class);
-        when(repo.findByDestinoAndVisibleTrueOrderByFechaModificacionDesc("moodu"))
+        when(repo.findByDestinoAndVisibleTrueOrderByFechaModificacionDesc("kuska"))
                 .thenReturn(List.of(valoracion()));
         ValoracionService service = new ValoracionService(repo);
-        Map<String, Object> r = service.listar("moodu");
+        Map<String, Object> r = service.listar("kuska");
         @SuppressWarnings("unchecked")
         List<Map<String, Object>> items = (List<Map<String, Object>>) r.get("items");
         assertEquals("da***@gmail.com", items.get(0).get("correo"));
@@ -51,10 +51,10 @@ class ValoracionServiceTest {
     @Test
     void mia_conservaCorreoParaEditar() {
         ValoracionRepo repo = mock(ValoracionRepo.class);
-        when(repo.findByDestinoAndCorreo("moodu", "da12328.dq@gmail.com"))
+        when(repo.findByDestinoAndCorreo("kuska", "da12328.dq@gmail.com"))
                 .thenReturn(java.util.Optional.of(valoracion()));
         ValoracionService service = new ValoracionService(repo);
-        Map<String, Object> r = service.mia("moodu", "da12328.dq@gmail.com");
+        Map<String, Object> r = service.mia("kuska", "da12328.dq@gmail.com");
         assertEquals(Boolean.TRUE, r.get("tiene"));
         assertEquals("da12328.dq@gmail.com", r.get("correo"));
     }

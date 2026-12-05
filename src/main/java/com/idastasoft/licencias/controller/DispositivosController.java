@@ -15,9 +15,9 @@ import java.util.Map;
 /**
  * Packs de dispositivos adicionales (REQ-HUB-PACK-DISP-01).
  *
- * <p>Publico porque MOODU solo tiene correo + clave de activacion (el desktop
+ * <p>Publico porque KUSKA solo tiene correo + clave de activacion (el desktop
  * nunca carga el JWT del admin). El Hub sigue siendo el que valida: una licencia
- * no vigente no compra, un pack sin precio no se ofrece y con MOODU Pro no hace
+ * no vigente no compra, un pack sin precio no se ofrece y con KUSKA Pro no hace
  * falta (ya son ilimitados).</p>
  *
  * <p>El pago NO ocurre aqui: el pack queda registrado y el admin lo confirma

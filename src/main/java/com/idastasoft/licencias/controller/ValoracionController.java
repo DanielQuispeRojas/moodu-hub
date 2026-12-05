@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 /**
- * Valoraciones publicas: sistema ("moodu") y por modulo (destino = clave).
+ * Valoraciones publicas: sistema ("kuska") y por modulo (destino = clave).
  * Un correo solo tiene una valoracion por destino (upsert). GET listas por
  * ultimo cambio; POST guarda/edita. Sin auth: la regla de negocio es que el
  * correo aporte una sola valoracion, no que exista una cuenta.
@@ -22,7 +22,7 @@ public class ValoracionController {
         this.service = service;
     }
 
-    /** Lista por destino: ?destino=moodu o ?destino=<clave modulo>. */
+    /** Lista por destino: ?destino=kuska o ?destino=<clave modulo>. */
     @GetMapping
     public ResponseEntity<?> listar(@RequestParam(value = "destino", required = false) String destino) {
         return ResponseEntity.ok(service.listar(destino));
@@ -39,7 +39,7 @@ public class ValoracionController {
     @PostMapping
     public ResponseEntity<?> guardar(@RequestBody Map<String, Object> body) {
         try {
-            String destino = (String) body.getOrDefault("destino", "moodu");
+            String destino = (String) body.getOrDefault("destino", "kuska");
             String correo = (String) body.getOrDefault("correo", "");
             int puntaje = Integer.parseInt(String.valueOf(body.getOrDefault("puntaje", 0)));
             String comentario = (String) body.get("comentario");

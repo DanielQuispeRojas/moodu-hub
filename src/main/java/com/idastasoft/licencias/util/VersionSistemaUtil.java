@@ -3,7 +3,7 @@ package com.idastasoft.licencias.util;
 import java.util.regex.Pattern;
 
 /**
- * Validacion canonica de la version del instalador MOODU (H-03).
+ * Validacion canonica de la version del instalador KUSKA (H-03).
  *
  * <p>El feed {@code /api/catalogo/version-sistema} lo consume el desktop para
  * decidir si muestra el banner de actualizacion. Una fila con version vacia

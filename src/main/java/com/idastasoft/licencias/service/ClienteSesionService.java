@@ -19,7 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * tokens de cliente con el mismo secreto seria una escalada de privilegios. Un
  * valor aleatorio no lo acepta el filtro y ademas se puede revocar al instante.</p>
  *
- * <p>Vigencia de 8 horas, igual que la politica de invitados de MOODU. Al reiniciar
+ * <p>Vigencia de 8 horas, igual que la politica de invitados de KUSKA. Al reiniciar
  * el Hub las sesiones se pierden y el cliente vuelve a iniciar sesion; es aceptable
  * porque el panel cliente es un quiosco de gestion de dispositivos, no una API de
  * negocio.</p>

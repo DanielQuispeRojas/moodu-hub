@@ -14,9 +14,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Catalogo de themes de MOODU del Hub.
+ * Catalogo de themes de KUSKA del Hub.
  *
- * El Hub es la fuente de verdad de los themes publicables (los de MOODU y los
+ * El Hub es la fuente de verdad de los themes publicables (los de KUSKA y los
  * que suban terceros): guarda el .json YA VALIDADO y NORMALIZADO con el mismo
  * contrato que el validador del desktop (src/utils/tema.js -> validarTemaImportado),
  * de modo que un theme guardado aqui siempre se puede aplicar y descargar.
@@ -55,13 +55,13 @@ public class TemaCatalogoService {
     private static final int MAX_CHARS = 1_200_000;
 
     /**
-     * Los 8 presets de fabrica de MOODU (mismos nombres, grupos y colores que
+     * Los 8 presets de fabrica de KUSKA (mismos nombres, grupos y colores que
      * PRESETS en src/utils/tema.js del desktop).
      * nombre, clave, grupo, base, primary, primaryHover, bgBody, bgSurface,
      * textPrimary, success, warning, danger.
      */
     private static final String[][] FABRICA = {
-            {"Azul MOODU", "azul-moodu", "claros", "light", "#2563eb", "#1d4ed8", "#f1f3f6", "#ffffff", "#1e293b", "#16a34a", "#d97706", "#dc2626"},
+            {"Azul KUSKA", "azul-kuska", "claros", "light", "#2563eb", "#1d4ed8", "#f1f3f6", "#ffffff", "#1e293b", "#16a34a", "#d97706", "#dc2626"},
             {"Arena clara", "arena-clara", "claros", "light", "#0d9488", "#0f766e", "#f5f3ee", "#ffffff", "#26312e", "#15803d", "#b45309", "#dc2626"},
             {"Eléctrico", "electrico", "intensos", "light", "#4f46e5", "#4338ca", "#eef0ff", "#ffffff", "#1b1e3b", "#16a34a", "#d97706", "#e11d48"},
             {"Coral vivo", "coral-vivo", "intensos", "light", "#ea580c", "#c2410c", "#fff4ec", "#ffffff", "#33231a", "#16a34a", "#b45309", "#dc2626"},
@@ -128,7 +128,7 @@ public class TemaCatalogoService {
             return Validacion.error("El archivo no es un JSON valido.");
         }
         if (root == null || !root.isObject()) {
-            return Validacion.error("El archivo no es un tema MOODU valido.");
+            return Validacion.error("El archivo no es un tema KUSKA valido.");
         }
         String base = texto(root.get("base"));
         if (!"light".equals(base) && !"dark".equals(base)) {
@@ -271,7 +271,7 @@ public class TemaCatalogoService {
     // ─── Listado ───────────────────────────────────────────────────
 
     /**
-     * Publica los presets de fabrica de MOODU (los 8 de src/utils/tema.js) para
+     * Publica los presets de fabrica de KUSKA (los 8 de src/utils/tema.js) para
      * que tambien se puedan compartir/curar desde la Tienda. Idempotente: el
      * marcador es que exista alguna fila creada por "sistema". Pasa SIEMPRE por
      * validar()+crear(): la semilla no puede publicar un theme invalido.
@@ -301,7 +301,7 @@ public class TemaCatalogoService {
                 body.put("clave", p[1]);
                 body.put("grupo", p[2]);
                 body.put("version", "1.0.0");
-                body.put("descripcion", "Preset de fabrica de MOODU (tambien disponible sin conexion).");
+                body.put("descripcion", "Preset de fabrica de KUSKA (tambien disponible sin conexion).");
                 body.put("activo", true);
                 body.put("esFabrica", true);
                 body.put("contenido", fabricaJson(p));
@@ -328,7 +328,7 @@ public class TemaCatalogoService {
 
     /**
      * Temas activos para la Tienda del desktop (sin el archivo: pesa).
-     * Los de FABRICA (los presets que trae MOODU de serie) NO se ofrecen: el desktop
+     * Los de FABRICA (los presets que trae KUSKA de serie) NO se ofrecen: el desktop
      * ya los trae incorporados y en la Tienda solo van los que sube el admin.
      * Filtro en Java y no en la query: una columna Boolean nullable con NULL (filas
      * viejas) no cumple "= false" en Postgres y las ocultaria de la Tienda sin querer.

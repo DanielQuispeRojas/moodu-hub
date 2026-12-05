@@ -2,7 +2,7 @@ package com.idastasoft.licencias.service;
 
 import com.idastasoft.licencias.model.ModuloCatalogo;
 import com.idastasoft.licencias.model.ModuloPlan;
-import com.idastasoft.licencias.model.TipoMoodu;
+import com.idastasoft.licencias.model.TipoKuska;
 import com.idastasoft.licencias.repository.ModuloPlanRepo;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -177,7 +177,7 @@ public class ModuloPlanService {
     }
 
     /**
-     * Un modulo que es un TIER de MOODU ({@code moodu_plus} / {@code moodu_pro})
+     * Un modulo que es un TIER de KUSKA ({@code kuska_plus} / {@code kuska_pro})
      * solo admite las periodicidades de su tipo: PLUS es TRIENAL (HUB-11) y PRO
      * es mensual o anual (nunca permanente). Un modulo normal no se
      * restringe.
@@ -185,11 +185,11 @@ public class ModuloPlanService {
      * @throws IllegalArgumentException con el motivo (lo ve el panel)
      */
     private void exigirPeriodicidadDelTier(ModuloCatalogo modulo, ModuloPlan.TipoPlan tipo) {
-        TipoMoodu tier = modulo == null ? null : TipoMoodu.deClaveCatalogo(modulo.getClave());
+        TipoKuska tier = modulo == null ? null : TipoKuska.deClaveCatalogo(modulo.getClave());
         if (tier == null) return;
         if (!tier.admiteAlta(tipo.name())) {
             throw new IllegalArgumentException(
-                "MOODU " + tier.name() + " solo admite "
+                "KUSKA " + tier.name() + " solo admite "
                 + String.join(" o ", tier.periodicidadesAlta())
                 + " (no " + tipo.name() + ").");
         }
@@ -221,6 +221,13 @@ public class ModuloPlanService {
                     + " años (tope configurado en el Hub).");
         }
         BigDecimal precio = precioDe(body.get("precio"));
+        // REQ-HUB-QA-02-03 (F-03): un plan de un modulo PAGA no puede nacer a
+        // cero por ausencia de dato. Antes precioDe(null) devolvia ZERO y el
+        // módulo quedaba regalado en la Tienda sin que nadie lo notara.
+        if (modulo.getTipo() == com.idastasoft.licencias.model.ModuloCatalogo.TipoLicencia.PAGA
+                && (body.get("precio") == null || precio.signum() <= 0)) {
+            throw new IllegalArgumentException("El precio del plan debe ser mayor a 0 para un modulo de pago.");
+        }
 
         List<ModuloPlan> delModulo = repo.findByModuloIdOrderByOrdenAscIdAsc(modulo.getId());
 
@@ -311,13 +318,30 @@ public class ModuloPlanService {
     @Transactional
     public int convertirPermanentesDePago() {
         int n = 0;
-        for (ModuloPlan p : repo.findAll()) {
+        // Copia: se pueden borrar filas mientras se recorre (REQ-HUB-QA-02-02).
+        for (ModuloPlan p : new java.util.ArrayList<>(repo.findAll())) {
             if (p.getTipo() != ModuloPlan.TipoPlan.PERMANENTE) continue;
             ModuloCatalogo m = p.getModulo();
             if (m != null && m.getTipo() == ModuloCatalogo.TipoLicencia.GRATIS) continue;
-            p.setTipo(ModuloPlan.TipoPlan.TRIENAL);
-            p.setPeriodos(1);
-            repo.save(p);
+            // Un TRIENAL previo (aunque este inactivo y por eso no se vea en
+            // el catalogo publico) hace chocar el unique (modulo,tipo). En vez
+            // de dejar el PERMANENTE publicado, se fusiona en el TRIENAL
+            // existente conservando el precio del plan de pago.
+            ModuloPlan trienal = repo.findByModuloIdOrderByOrdenAscIdAsc(m.getId()).stream()
+                    .filter(x -> x.getTipo() == ModuloPlan.TipoPlan.TRIENAL
+                            && !java.util.Objects.equals(x.getId(), p.getId()))
+                    .findFirst().orElse(null);
+            if (trienal != null) {
+                trienal.setPrecio(p.getPrecio());
+                trienal.setPeriodos(1);
+                trienal.setActivo(p.isActivo());
+                repo.save(trienal);
+                repo.delete(p);
+            } else {
+                p.setTipo(ModuloPlan.TipoPlan.TRIENAL);
+                p.setPeriodos(1);
+                repo.save(p);
+            }
             n++;
         }
         return n;

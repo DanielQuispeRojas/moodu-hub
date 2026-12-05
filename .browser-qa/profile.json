@@ -1,0 +1,116 @@
+{
+  "schema_version": 3,
+  "project_name": "moodu-hub",
+  "project_root": ".",
+  "environment": "local-qa-hub-2026-12-03",
+  "safety": {
+    "destructive_actions_allowed": false,
+    "read_only": false,
+    "test_data_prefix": "qa-hub-"
+  },
+  "preferred_mode": "local-dev",
+  "runtime": {
+    "working_directory": "/tmp/opencode/hub-qa-2026-12-03",
+    "cleanup_policy": "stop-started",
+    "start_commands": [
+      "ADMIN_USER=<de esta corrida> ADMIN_PASSWORD=<de esta corrida> /home/idastasoft/.gradle/jdks/eclipse_adoptium-21-amd64-linux.2/bin/java -Dserver.port=9103 -jar /home/idastasoft/Escritorio/Moodu/moodu-hub/target/licencias-server-1.0.0.jar (cwd=/tmp/opencode/hub-qa-2026-12-03; Java 21: el JAR es class 65, Java 17 falla)"
+    ],
+    "stop_commands": [
+      "detener SOLO el PID del java propio de esta corrida (puerto 9103); nunca el :8080 del usuario ni los jpa de VSC"
+    ],
+    "health_commands": [
+      "curl -s http://127.0.0.1:9103/actuator/health",
+      "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:9103/admin/index.html"
+    ]
+  },
+  "services": [
+    {
+      "name": "hub-api",
+      "kind": "api",
+      "url": "http://127.0.0.1:9103",
+      "health_path": "/actuator/health"
+    },
+    {
+      "name": "hub-admin",
+      "kind": "frontend",
+      "url": "http://127.0.0.1:9103/admin/index.html",
+      "health_path": "/admin/index.html",
+      "login_path": "/admin/index.html"
+    },
+    {
+      "name": "hub-cliente",
+      "kind": "frontend",
+      "url": "http://127.0.0.1:9103/cliente/index.html",
+      "health_path": "/cliente/index.html",
+      "login_path": "/cliente/index.html"
+    }
+  ],
+  "auth": {
+    "required": true,
+    "strategy": "form-admin",
+    "credential_sources": {
+      "username": {
+        "type": "env",
+        "name": "QA_HUB_ADMIN_USER"
+      },
+      "password": {
+        "type": "env",
+        "name": "QA_HUB_ADMIN_PASSWORD"
+      }
+    },
+    "secret_file": null,
+    "seed_or_setup_command": "El JAR scratch arranca con ADMIN_USER/ADMIN_PASSWORD propios de esta corrida (H2 aislada); nunca se usan credenciales de produccion"
+  },
+  "qa_paths": {
+    "public": [
+      "/api/catalogo/modulos",
+      "/api/catalogo/hub",
+      "/api/catalogo/version-sistema",
+      "/actuator/health"
+    ],
+    "authenticated": [
+      "/admin/index.html",
+      "/api/admin/gestion/config"
+    ],
+    "admin": [
+      "/api/admin/gestion/catalogo/modulos/{id}/planes",
+      "/api/admin/gestion/licencias",
+      "/api/admin/gestion/auditoria"
+    ]
+  },
+  "readiness": {
+    "public": "ready",
+    "authenticated": "ready",
+    "admin": "ready"
+  },
+  "run_policy": {
+    "max_idempotent_retries": 1,
+    "evidence_root": ".browser-qa/runs"
+  },
+  "log_sources": {
+    "commands": [
+      "/tmp/opencode/hub-qa-2026-12-03/hub.log",
+      "consola y red de Playwright MCP"
+    ]
+  },
+  "discovery": {
+    "status": "ready",
+    "evidence": [
+      "AGENTS.md: moodu-hub/ es subrepo con remote moodu-hub; Render compila con Dockerfile; target/*.jar no se commitea",
+      "moodu-hub/target/licencias-server-1.0.0.jar existe",
+      "moodu-hub/scripts/check-vue-template.mjs, check-tab-nesting.mjs y smoke-setup-admin.mjs (gates del panel)",
+      "moodu-hub/docs/plan-auditoria-hub-tabs.md (plan HUB-AUD-01 / HUB-12, casos §66)",
+      "opencode mcp list -> playwright connected; k6 v2.4.0 disponible"
+    ],
+    "last_discovered_at": "2026-12-03T14:50:00Z",
+    "last_verified_at": "2026-12-04T11:17:00-05:00"
+  },
+  "fingerprints": {},
+  "notes": [
+    "No ejecutar QA sobre el Hub desplegado en Render sin autorizacion: solo lectura publica.",
+    "La BD real del usuario y el backend :8080 del core NO se tocan.",
+    "Los dos errores reportados quedaron reproducidos: el 400 nace de un selector que ofrece planes no permitidos al tier (moodu_plus), y el CSP connect-src 'self' contradice style-src/font-src con jsdelivr.",
+    "Verificado 2026-12-04: health UP en :9103 con Java 21; login admin OK; Playwright 1440x900 y 390x844; k6 20 VUs p95 121 ms, 0 errores. Scratch y navegador cerrados; BD del usuario y :8080 intactos.",
+    "Evidencia: .browser-qa/runs/hub-qa-2026-12-04-390.png y moodu-hub/docs/plan-pruebas-moodu-hub.md §3."
+  ]
+}

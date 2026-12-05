@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Catalogo publico del MOODU Hub. Lo consume la Tienda del desktop.
+ * Catalogo publico del KUSKA Hub. Lo consume la Tienda del desktop.
  * No requiere auth: expone modulos y la version disponible del sistema.
  */
 @RestController
@@ -154,7 +154,7 @@ public class CatalogoController {
     }
 
     /**
-     * Medios de contacto del soporte de MOODU (REQ-HUB-PLANES-01).
+     * Medios de contacto del soporte de KUSKA (REQ-HUB-PLANES-01).
      * Los muestra la Tienda en el modal "Mejorar Plan". Editables desde el
      * panel admin del Hub (tabla hub_contacto), sin redesplegar.
      */
@@ -273,7 +273,7 @@ public class CatalogoController {
                 .body(bytes);
     }
 
-    /** Version disponible del instalador MOODU (la mas reciente activa). */
+    /** Version disponible del instalador KUSKA (la mas reciente activa). */
     @GetMapping("/version-sistema")
     public ResponseEntity<?> versionSistema() {
         List<VersionSistema> todas = versionRepo.findAll().stream()

@@ -1,4 +1,4 @@
-# HUB-AUD-01 — Plan de auditoría tab por tab del MOODU Hub
+# HUB-AUD-01 — Plan de auditoría tab por tab del KUSKA Hub
 
 > **Estado:** plan listo, ejecución pendiente de autorización (KANBAN `HUB-12`, `[ ]`).
 > **Fecha de registro:** 2026-11-25 10:40 -05:00 (America/Lima).
@@ -67,7 +67,7 @@ Pública (`/api/catalogo/**`, `/api/licencias/validar|estado|activar-gratuito`, 
 | `/api/catalogo/modulos` | 10 módulos activos |
 | `/api/catalogo/hub` | `normativasOrigen: EMBEBIDO`, `comprapeUrl: null`, mudanza inactiva |
 | `/api/catalogo/version-sistema` | **`version: ""` con fecha** → hallazgo H-03 |
-| `/api/valoraciones?destino=moodu` | 1 reseña, **correo completo expuesto** → H-05 |
+| `/api/valoraciones?destino=kuska` | 1 reseña, **correo completo expuesto** → H-05 |
 | `/api/catalogo/contacto` | whatsapp/correo/telefono visibles; `redes:[]`, `portada:[]` |
 | `/api/dispositivos/catalogo` | `packs:[]` (sin packs con precio) |
 | `/admin/index.html` desplegado | 7 pestañas, **2.575 líneas** vs **2.803 locales** → AYU-02 (guías) aún sin push |
@@ -158,7 +158,7 @@ Pública (`/api/catalogo/**`, `/api/licencias/validar|estado|activar-gratuito`, 
 | **H-03** | P0 | Integridad / Comercio | `/api/catalogo/version-sistema` devuelve `version:""` en producción. No hay validación de formato ni control de "una sola activa". El desktop compara esa cadena. | `curl` producción; `CatalogoController.java:267-284`; `AdminGestionController.java:592-601` | Validar `^\d+\.\d+\.\d+$`, rechazar vacío, desactivar las demás al publicar, y devolver `0.0.0` si la fila activa es inválida (fail-safe). |
 | **H-04** | P0 | Integridad / Comercio | `precio` legacy y `planes[]` divergen: `almacen` muestra S/3000 en el panel pero 120/1200 en la Tienda. | `curl /api/catalogo/modulos` | Una sola fuente: calcular el campo público desde `planes`, o eliminarlo; aviso en el panel si hay divergencia. |
 | **H-05** | P1 | Legal / Privacidad | `/api/valoraciones` público expone el correo completo del valorador. El desktop lo enmascara solo en UI. | `curl` producción → `da12328.dq@gmail.com` | Enmascarar en servidor (`da***@dominio`) o documentar consentimiento explícito en Términos §8. |
-| **H-06** | P1 | Comercio / Integridad | `moodu_plus` sigue con plan `PERMANENTE` (1200) pese a HUB-11 ("no hay permanente de pago"). | `curl` producción | Ejecutar/verificar el runner de conversión en BD real; rechazar PERMANENTE para planes de pago en admin y en service. |
+| **H-06** | P1 | Comercio / Integridad | `kuska_plus` sigue con plan `PERMANENTE` (1200) pese a HUB-11 ("no hay permanente de pago"). | `curl` producción | Ejecutar/verificar el runner de conversión en BD real; rechazar PERMANENTE para planes de pago en admin y en service. |
 | **H-07** | P1 | Seguridad | Sin `Content-Security-Policy` en `/admin` ni en API; `spring.h2.console.enabled=true` en el perfil por defecto. | `curl -I` producción; `application.properties` | CSP (`script-src 'self'`, `img-src data: https:`), `X-Frame-Options`, h2-console solo con perfil dev + flag explícito. |
 | **H-08** | P1 | Seguridad | Sin rate-limit en `/api/admin/login`, `/api/licencias/validar`, `/activar-gratuito`, `/api/valoraciones` POST ni `/api/cliente/*`. | Revisión de filtros (solo `JwtAuthFilter`, sin throttle) | Throttle por IP+clave con 429; reutilizar el patrón del core (§11.526). |
 | **H-09** | P1 | UX / Legal | Moneda inconsistente: Catálogo `$`; Paquetes y Dispositivos `S/`. | `admin-web/index.html:398, 522, 730` | Unificar a `S/` (o `USD` explícito), con `Intl.NumberFormat`. |
@@ -260,7 +260,7 @@ El usuario indicó que haría la re-prueba después y pidió *"prosigue"*. Se ej
 | ID | Corrección | Verificación |
 |---|---|---|
 | **H-05** | `ValoracionService.mascaraCorreo()`: la **lista pública** muestra `da***@gmail.com`; `mia` y el panel admin conservan el correo completo (el interesado lo aporta y lo necesita para editar). | Smoke: pública enmascarada, `mia` completa, admin completa. 3 tests nuevos. |
-| **H-06** | `TipoMoodu.admiteAlta()`: PLUS lee PERMANENTE legacy pero ya no lo puede **crear** (solo TRIENAL); el mensaje de error usa `periodicidadesAlta()`. | Smoke: PERMANENTE → 400 "use TRIENAL", TRIENAL → 200 con 1095 días. Test nuevo. |
+| **H-06** | `TipoKuska.admiteAlta()`: PLUS lee PERMANENTE legacy pero ya no lo puede **crear** (solo TRIENAL); el mensaje de error usa `periodicidadesAlta()`. | Smoke: PERMANENTE → 400 "use TRIENAL", TRIENAL → 200 con 1095 días. Test nuevo. |
 | **H-07** | CSP con `script-src 'self' https://unpkg.com 'unsafe-inline' 'unsafe-eval'` (el compilador de Vue CDN exige `eval`), `style-src` con jsdelivr, `img-src data: https:`, `frame-ancestors 'none'`. H2 console **desactivada por defecto** (`H2_CONSOLE_ENABLED`) y `frameOptions.disable()` solo si se habilita. | `curl -I`: CSP presente, `/h2-console` → 404. Playwright: panel monta, **0 errores de consola** tras login. **Compromiso documentado:** `'unsafe-eval'`/`'unsafe-inline'` siguen necesarios mientras los paneles sean Vue-CDN con template inline. |
 | **H-08** | `RateLimitFilter` (`@Order(1)`): cuenta **solo fallos** por IP (`X-Forwarded-For`) y grupo; admin login 5/5 min, validar 20, valoraciones/cliente 10; 429 + `Retry-After`; un éxito limpia. | Smoke: 4 fallos + éxito → 200; 5 fallos → 6º 429. 4 tests nuevos. |
 | **H-09** | Catálogo usa `S/` en vez de `$` (fuente + espejo). | Playwright: celdas "S/ 1200" y "S/ 299". |

@@ -5,9 +5,9 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 /**
- * Catalogo unificado de MOODU Hub: modulos oficiales y de terceros.
+ * Catalogo unificado de KUSKA Hub: modulos oficiales y de terceros.
  * Cada modulo publicado tiene imagen, descripcion, desarrollador, version
- * y link de descarga. Los oficiales apuntan al instalador MOODU; los de
+ * y link de descarga. Los oficiales apuntan al instalador KUSKA; los de
  * terceros apuntan a su repositorio. El precio aplica a oficiales (licencia)
  * y a terceros de paga.
  */
@@ -52,9 +52,9 @@ public class ModuloCatalogo {
     @Transient
     private java.util.List<java.util.Map<String, Object>> planes = new java.util.ArrayList<>();
 
-    /** Desarrollador que publica (MOODU para oficiales, o un DESARROLLADOR). */
+    /** Desarrollador que publica (KUSKA para oficiales, o un DESARROLLADOR). */
     @Column(nullable = false)
-    private String desarrollador = "MOODU";
+    private String desarrollador = "KUSKA";
 
     /** Version del modulo (configurada antes de publicar). */
     @Column(nullable = false)
@@ -95,7 +95,7 @@ public class ModuloCatalogo {
     @Column(nullable = true)
     private LocalDate descuentoFin;
 
-    /** Link de descarga/instalacion. Oficial -> instalador MOODU; tercero -> repo. */
+    /** Link de descarga/instalacion. Oficial -> instalador KUSKA; tercero -> repo. */
     @Column(length = 1000)
     private String linkDescarga;
 

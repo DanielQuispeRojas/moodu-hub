@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * Licencia de un cliente. Asociada a un correo y una clave de activacion que el
  * administrador genera manualmente. Permite un numero de maquinas (PCs) y una
- * lista de modulos oficiales de MOODU. La vigencia se calcula desde fechaInicio
+ * lista de modulos oficiales de KUSKA. La vigencia se calcula desde fechaInicio
  * sumando la unidad de tiempo configurada.
  */
 @Entity

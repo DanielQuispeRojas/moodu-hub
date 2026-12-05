@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Medios de contacto del soporte de MOODU y portada de la seccion Soporte.
+ * Medios de contacto del soporte de KUSKA y portada de la seccion Soporte.
  *
  * <p>Fila unica (id = 1). Vive en BD y no en hub-config.json a proposito:
  * el disco de Render es efimero y se pierde en cada redeploy (mismo motivo

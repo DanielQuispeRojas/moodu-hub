@@ -1,4 +1,4 @@
-# Render: despliegue del MOODU Hub (licencias-server).
+# Render: despliegue del KUSKA Hub (licencias-server).
 # Este archivo asume que el repo contiene SOLO el licencias-server en su raiz.
 services:
   - type: web
@@ -37,5 +37,5 @@ services:
 
 databases:
   - name: moodu-hub-db
-    databaseName: moodu_hub
+    databaseName: kuska_hub
     plan: free

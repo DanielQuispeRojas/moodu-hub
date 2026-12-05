@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MOODU · Panel Administrador de Licencias</title>
+  <title>KUSKA · Panel Administrador de Licencias</title>
+  <link rel="icon" href="data:," />
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
   <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
   <style>
@@ -42,14 +43,14 @@
   <!-- LOGIN -->
   <div v-if="!token" class="login-wrap">
     <div class="card login-card p-4">
-      <h4 class="mb-3">Admin MOODU Licencias</h4>
+      <h4 class="mb-3">Admin KUSKA Licencias</h4>
       <label class="form-label small mb-1" for="usuario">Usuario</label>
       <input id="usuario" v-model="login.usuario" class="form-control mb-3" placeholder="admin" autocomplete="username" />
       <label class="form-label small mb-1" for="clave">Clave</label>
       <input id="clave" v-model="login.clave" type="password" class="form-control mb-2" placeholder="Ingresa tu clave" autocomplete="current-password" @keyup.enter="hacerLogin" />
       <div v-if="error" class="alert alert-danger py-1 small">{{ error }}</div>
       <button class="btn btn-primary w-100" @click="hacerLogin">Ingresar</button>
-      <small class="text-muted d-block mt-3">Credenciales del administrador del MOODU Hub (env ADMIN_USER/ADMIN_PASSWORD o admin-credentials.json).</small>
+      <small class="text-muted d-block mt-3">Credenciales del administrador del KUSKA Hub (env ADMIN_USER/ADMIN_PASSWORD o admin-credentials.json).</small>
     </div>
   </div>
 
@@ -58,7 +59,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
         <h3 class="mb-0">Panel de Licencias</h3>
-        <small class="text-muted">Catálogo de módulos, licencias y dispositivos del MOODU Hub.</small>
+        <small class="text-muted">Catálogo de módulos, licencias y dispositivos del KUSKA Hub.</small>
       </div>
       <button class="btn btn-outline-secondary btn-sm" @click="logout">Salir</button>
     </div>
@@ -183,8 +184,8 @@
                 <td>{{ l.nombre }} {{ l.apellido }}</td>
                 <td><code>{{ l.claveActivacion }}</code></td>
                 <td>
-                  <span class="badge" :class="claseTipo(resumenDe(l.correo) ? resumenDe(l.correo).tipoMoodu : 'GRATIS')">
-                    {{ resumenDe(l.correo) ? resumenDe(l.correo).tipoMoodu : '—' }}
+                  <span class="badge" :class="claseTipo(resumenDe(l.correo) ? resumenDe(l.correo).tipoKuska : 'GRATIS')">
+                    {{ resumenDe(l.correo) ? resumenDe(l.correo).tipoKuska : '—' }}
                   </span>
                 </td>
                 <td>
@@ -520,14 +521,14 @@
 
     <!-- ============ DISPOSITIVOS ============ -->
     <div v-if="tab==='disp'">
-      <!-- MODOS DE MOODU: que es cada licencia (gratis/plus/pro) y por que -->
+      <!-- MODOS DE KUSKA: que es cada licencia (gratis/plus/pro) y por que -->
       <div class="card p-3 mb-3">
-        <h6 class="mb-2">Modos de MOODU</h6>
+        <h6 class="mb-2">Modos de KUSKA</h6>
         <div class="alert alert-info py-2 small mb-2">
-          El modo de MOODU <b>no se edita aqui</b>: se deduce de los modulos de cada licencia.
+          El modo de KUSKA <b>no se edita aqui</b>: se deduce de los modulos de cada licencia.
           <b>GRATIS</b> = maquina unica y NODO (sin maquina central).
-          <b>PLUS</b> = + modo maquina central (agrega <code>moodu_plus</code>).
-          <b>PRO</b> = + todos los modulos oficiales y dispositivos ilimitados (agrega <code>moodu_pro</code>).
+          <b>PLUS</b> = + modo maquina central (agrega <code>kuska_plus</code>).
+          <b>PRO</b> = + todos los modulos oficiales y dispositivos ilimitados (agrega <code>kuska_pro</code>).
           Para cambiarlo, edita los modulos de la licencia en la pestana <b>Licencias</b>.
         </div>
         <div class="table-responsive">
@@ -536,7 +537,7 @@
             <tbody>
               <tr v-for="r in resumenDisp" :key="r.correo">
                 <td>{{ r.correo }} <span v-if="!r.activa" class="badge bg-danger">inactiva</span></td>
-                <td><span class="badge" :class="claseTipo(r.tipoMoodu)">{{ r.tipoMoodu }}</span></td>
+                <td><span class="badge" :class="claseTipo(r.tipoKuska)">{{ r.tipoKuska }}</span></td>
                 <td>{{ r.base }}</td>
                 <td>
                   <span v-if="r.ilimitados" class="text-muted">—</span>
@@ -558,7 +559,7 @@
                 <td class="text-end">
                   <button class="btn btn-sm btn-outline-primary me-1"
                     :disabled="r.ilimitados"
-                    :title="r.ilimitados ? 'MOODU Pro ya tiene dispositivos ilimitados' : 'Asignar o reemplazar el pack'"
+                    :title="r.ilimitados ? 'KUSKA Pro ya tiene dispositivos ilimitados' : 'Asignar o reemplazar el pack'"
                     @click="abrirAsignarPack(r)">Asignar pack</button>
                   <button v-if="r.codigoPack" class="btn btn-sm btn-outline-danger" @click="quitarPack(r.correo)">Quitar</button>
                 </td>
@@ -781,7 +782,7 @@
       </div>
 
       <div class="card p-3 mb-3">
-        <h6 class="mb-2">Versión del sistema (instalador MOODU)</h6>
+        <h6 class="mb-2">Versión del sistema (instalador KUSKA)</h6>
         <div class="row g-2">
           <div class="col-3">
             <label class="form-label small mb-0" for="ver-version">Version</label>
@@ -801,6 +802,7 @@
 
       <div class="card p-3">
         <h6 class="mb-2">Módulos del catálogo</h6>
+        <div class="table-responsive">
         <table class="table table-sm table-striped align-middle mb-0">
           <thead><tr><th>Clave</th><th>Nombre</th><th>Origen</th><th>Tipo</th><th>Precio</th><th>Versión</th><th>Guía</th><th>Fotos</th><th>Valoración</th><th>Activo</th><th></th></tr></thead>
           <tbody>
@@ -836,6 +838,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       <!-- MODAL EDICION CATALOGO -->
@@ -921,7 +924,7 @@
                   <div class="d-flex gap-1">
                     <select v-model="planNuevo" class="form-select form-select-sm" aria-label="Plan a agregar">
                       <option value="">Agregar plan...</option>
-                      <option v-for="t in PLANOS_LIBRES(planesModulo)" :key="t" :value="t">{{ etiquetaPlanTipo(t) }}</option>
+                      <option v-for="t in PLANOS_LIBRES(planesModulo, modEditando)" :key="t" :value="t">{{ etiquetaPlanTipo(t) }}</option>
                     </select>
                     <button class="btn btn-outline-primary btn-sm text-nowrap" :disabled="!planNuevo" @click="agregarPlan">
                       <i class="bi bi-plus-lg"></i> Agregar
@@ -1063,13 +1066,13 @@
     <!-- ============ VALORACIONES ============ -->
     <div v-if="tab==='val'">
       <div class="card p-3">
-        <h6 class="mb-2">Valoraciones y comentarios (MOODU y módulos)</h6>
+        <h6 class="mb-2">Valoraciones y comentarios (KUSKA y módulos)</h6>
         <div class="row g-2 mb-2">
           <div class="col-4">
             <label class="form-label small mb-0" for="val-destino">Filtrar por destino</label>
             <select id="val-destino" v-model="valDestino" class="form-select form-select-sm" @change="cargarValoraciones">
               <option value="">Todos</option>
-              <option value="moodu">MOODU (sistema)</option>
+              <option value="kuska">KUSKA (sistema)</option>
               <option v-for="m in catalogo" :key="'vd'+m.clave" :value="m.clave">{{ m.clave }} · {{ m.nombre }}</option>
             </select>
           </div>
@@ -1101,7 +1104,7 @@
       </div>
     </div>
 
-    <!-- ============ TEMAS DE MOODU ============ -->
+    <!-- ============ TEMAS DE KUSKA ============ -->
     <div v-if="tab==='temas'">
       <div class="card p-3 mb-3">
         <h6 class="mb-2">Nuevo theme del catalogo (Tienda &gt; Temas)</h6>
@@ -1138,7 +1141,7 @@
               <input class="form-check-input" type="checkbox" id="tem-fabrica" v-model="nuevoT.esFabrica" />
               <label class="form-check-label small" for="tem-fabrica">Es de fabrica (no lo ofrezcas en la Tienda)</label>
             </div>
-            <div class="form-hint">Los themes que ya trae MOODU de serie NO se publican en la Tienda (el desktop los trae instalados). Marca aqui solo los tuyos que no quieras ofrecer.</div>
+            <div class="form-hint">Los themes que ya trae KUSKA de serie NO se publican en la Tienda (el desktop los trae instalados). Marca aqui solo los tuyos que no quieras ofrecer.</div>
           </div>
         </div>
         <div class="section-title">Archivo del theme (.json)</div>
@@ -1277,7 +1280,7 @@
       <div class="card p-3 mb-3">
         <h6 class="mb-1">Medios de contacto del soporte</h6>
         <div class="form-hint mb-3">
-          La Tienda de MOODU los muestra en el modal "Mejorar Plan", que hoy es manual
+          La Tienda de KUSKA los muestra en el modal "Mejorar Plan", que hoy es manual
           (el usuario escribe al soporte y tu la activas o mejoras la licencia).
           Lo que dejas vacio no se muestra al cliente.
         </div>
@@ -1326,7 +1329,7 @@
         <h6 class="mb-1"><i class="bi bi-link-45deg me-1"></i>Enlaces de contacto</h6>
         <div class="form-hint mb-3">
           Escribe la clave como la vera el usuario (ej. <strong>Whatsapp</strong>) y el enlace.
-          En MOODU aparece como "Whatsapp" con un boton <strong>Abrir</strong>. Puedes agregar
+          En KUSKA aparece como "Whatsapp" con un boton <strong>Abrir</strong>. Puedes agregar
           los que quieras: Facebook, Instagram, Telegram, TikTok, YouTube, un foro, un formulario...
           Maximo 12.
         </div>
@@ -1367,12 +1370,12 @@
       <div class="card p-3 mb-3">
         <h6 class="mb-1"><i class="bi bi-images me-1"></i>Portada de Soporte</h6>
         <div class="form-hint mb-3">
-          Imagenes que MOODU muestra como portada en la seccion Soporte (y en la Tienda).
+          Imagenes que KUSKA muestra como portada en la seccion Soporte (y en la Tienda).
           Puedes subir el archivo (se guarda en la base del Hub, maximo 1.5 MB por imagen)
           o pegar el enlace de una imagen que ya tengas en internet. Maximo 8.
         </div>
         <div v-if="!contactoForm.portada.length" class="form-hint mb-2">
-          Sin imagenes: MOODU mostrara solo los enlaces de contacto.
+          Sin imagenes: KUSKA mostrara solo los enlaces de contacto.
         </div>
         <div v-for="(p, i) in contactoForm.portada" :key="'pt' + i"
              class="row g-2 align-items-center mb-2 border rounded p-2">
@@ -1430,7 +1433,7 @@
         <h6 class="mb-1"><i class="bi bi-hdd-network me-1"></i>Direccion del Hub</h6>
         <div class="form-hint mb-3">
           Si en algun momento el Hub cambia de hosting (Render a otro, oRender a AWS), announces
-          la mudanza aqui y MOODU avisa a todos los equipos antes de que la URL vieja deje de
+          la mudanza aqui y KUSKA avisa a todos los equipos antes de que la URL vieja deje de
           funcionar. Ademas se guarda la direccion de la tienda Comprape, para que el usuario
           no tenga que escribirla a mano.
         </div>
@@ -1466,7 +1469,7 @@
         <div class="border rounded p-2 mt-3">
           <h6 class="mb-2"><i class="bi bi-file-earmark-text me-1"></i>Catalogo publico de normativas</h6>
           <div class="form-hint mb-2">
-            MOODU descarga aqui los catalogos de facturacion. Si el repo se muda, cambia la URL
+            KUSKA descarga aqui los catalogos de facturacion. Si el repo se muda, cambia la URL
             y ningun equipo necesita recompilar. Sin valor se usa la ubicacion embebida.
           </div>
           <div class="row g-2">
@@ -1495,9 +1498,9 @@
             </label>
           </div>
           <div class="form-hint mb-2">
-            Con esto encendido, MOODU muestra un aviso con el plazo y un boton para apuntar a la
+            Con esto encendido, KUSKA muestra un aviso con el plazo y un boton para apuntar a la
             direccion nueva. El aviso se publica desde el Hub viejo (es lo unico que aun
-            responde a tiempo); cuando ya cayo, MOODU lo busca solo en la lista de direcciones
+            responde a tiempo); cuando ya cayo, KUSKA lo busca solo en la lista de direcciones
             publicada en el repositorio.
           </div>
           <div class="row g-2">
@@ -1513,7 +1516,7 @@
             <div class="col-12">
               <label class="form-label small mb-0" for="pm-mud-msg">Mensaje para el usuario</label>
               <input id="pm-mud-msg" v-model="paramForm.MUDANZA_MENSAJE" class="form-control form-control-sm"
-                     placeholder="MOODU se muda de servidor el 15 de noviembre. Actualiza tu direccion." />
+                     placeholder="KUSKA se muda de servidor el 15 de noviembre. Actualiza tu direccion." />
             </div>
           </div>
         </div>
@@ -1611,7 +1614,7 @@ function clavesDesde(sel, extraText) {
 
 createApp({
   setup() {
-    const token = ref(localStorage.getItem('moodu-admin-token') || '')
+    const token = ref(localStorage.getItem('kuska-admin-token') || '')
     const error = ref('')
     const tab = ref('lic')
     const licencias = ref([])
@@ -1963,7 +1966,7 @@ createApp({
           paramOk.value = true
           const activa = paramBool.MUDANZA_ACTIVA && (paramForm.MUDANZA_URL_NUEVA || '').trim()
           paramMsg.value = activa
-            ? 'Guardado. MOODU avisara la mudanza a ' + paramForm.MUDANZA_URL_NUEVA + '.'
+            ? 'Guardado. KUSKA avisara la mudanza a ' + paramForm.MUDANZA_URL_NUEVA + '.'
             : (paramBool.MUDANZA_ACTIVA
                 ? 'Guardado. Falta la URL nueva: sin ella no se anuncia (no habria a donde ir).'
                 : 'Guardado. No hay aviso de mudanza activo.')
@@ -1992,13 +1995,13 @@ createApp({
           body: JSON.stringify({ usuario: login.usuario, clave: login.clave })
         })
         const d = await r.json()
-        if (d.ok) { token.value = d.token; localStorage.setItem('moodu-admin-token', d.token); registrarActividad(); await cargar() }
+        if (d.ok) { token.value = d.token; localStorage.setItem('kuska-admin-token', d.token); registrarActividad(); await cargar() }
         else error.value = d.mensaje || 'Credenciales invalidas'
       } catch (e) {
-        error.value = 'No se pudo conectar con el servidor MOODU. Verifica tu conexion a internet.'
+        error.value = 'No se pudo conectar con el servidor KUSKA. Verifica tu conexion a internet.'
       }
     }
-    function logout() { token.value=''; localStorage.removeItem('moodu-admin-token') }
+    function logout() { token.value=''; localStorage.removeItem('kuska-admin-token') }
 
     async function cargar() {
       try {
@@ -2019,15 +2022,15 @@ createApp({
         if (!Array.isArray(l)) {
           error.value = 'Sesion invalida o expirada: vuelve a iniciar sesion.'
           token.value = ''
-          localStorage.removeItem('moodu-admin-token')
+          localStorage.removeItem('kuska-admin-token')
         }
         cargarValoracionesModulos()
       } catch (e) {
-        error.value = 'No se pudo conectar con el servidor MOODU. Verifica tu conexion a internet.'
+        error.value = 'No se pudo conectar con el servidor KUSKA. Verifica tu conexion a internet.'
       }
     }
 
-    // ─── TEMAS DE MOODU ──────────────────────────
+    // ─── TEMAS DE KUSKA ──────────────────────────
     // El Hub valida y normaliza el .json (mismo contrato que el desktop), asi
     // que lo que se publica aqui siempre se puede aplicar y descargar.
     async function cargarTemas() {
@@ -2037,7 +2040,7 @@ createApp({
         const d = await r.json()
         temas.value = Array.isArray(d) ? d : []
       } catch (e) {
-        temaMsg.value = 'No se pudo conectar con el servidor MOODU.'
+        temaMsg.value = 'No se pudo conectar con el servidor KUSKA.'
       }
     }
     async function leerTemaArchivo(e) {
@@ -2171,10 +2174,15 @@ createApp({
       const n = Math.max(1, Number(p.periodos) || 1)
       return n === 1 ? base : base + ' x' + n
     }
-    // Solo los tipos que el modulo aun NO tiene (uno por tipo).
-    function PLANOS_LIBRES(lista) {
+    // Solo los tipos que el modulo aun NO tiene (uno por tipo) Y que su tier
+    // permite (REQ-HUB-QA-02-01 / F-01). Antes se usaba TIPOS_PLAN global, asi
+    // que kuska_plus ofrecia Mensual/Anual y el backend respondia 400.
+    function PLANOS_LIBRES(lista, op) {
       const usados = new Set(lista.map(p => p.tipo))
-      return TIPOS_PLAN.filter(t => !usados.has(t))
+      const c = claveTier(op && op.clave)
+      const permitidos = c === 'kuska_plus' ? ['TRIENAL']
+        : c === 'kuska_pro' ? ['MENSUAL', 'ANUAL'] : TIPOS_PLAN
+      return permitidos.filter(t => !usados.has(t))
     }
 
     async function guardarPlanApi(p) {
@@ -2526,8 +2534,8 @@ createApp({
     }
     function planesDeModulo(op) {
       const c = claveTier(op && op.clave)
-      if (c === 'moodu_plus') return ['TRIENAL']
-      if (c === 'moodu_pro') return ['MENSUAL', 'ANUAL']
+      if (c === 'kuska_plus') return ['TRIENAL']
+      if (c === 'kuska_pro') return ['MENSUAL', 'ANUAL']
       if (op && op.tipo === 'GRATIS') return ['PERMANENTE']
       return ['MENSUAL', 'ANUAL', 'TRIENAL']
     }
@@ -2604,7 +2612,7 @@ createApp({
       if (!l.terminos[clave]) {
         const op = opcionesModulos.value.find(o => o.clave === clave)
         const planes = planesDeModulo(op)
-        const h = (claveTier(clave) === 'moodu_plus' || claveTier(clave) === 'moodu_pro')
+        const h = (claveTier(clave) === 'kuska_plus' || claveTier(clave) === 'kuska_pro')
           ? { plan: planes[0], periodos: 1 } : planHeredado(l)
         l.terminos[clave] = {
           plan: planValidoPara(clave, h.plan),
@@ -2777,8 +2785,8 @@ createApp({
     }
 
     // ─── DISPOSITIVOS ────────────────────────────
-    // El tipo de MOODU (GRATIS/PLUS/PRO) se deduce de los modulos de la licencia,
-    // asi que NO se edita aqui: se muestra y se cambia agregando moodu_plus / moodu_pro.
+    // El tipo de KUSKA (GRATIS/PLUS/PRO) se deduce de los modulos de la licencia,
+    // asi que NO se edita aqui: se muestra y se cambia agregando kuska_plus / kuska_pro.
     function resumenDe(correo) {
       return resumenDisp.value.find(r => r.correo === correo) || null
     }
@@ -2878,11 +2886,11 @@ createApp({
         if (!Array.isArray(d)) {
           error.value = 'Sesion invalida o expirada: vuelve a iniciar sesion.'
           token.value = ''
-          localStorage.removeItem('moodu-admin-token')
+          localStorage.removeItem('kuska-admin-token')
         }
       } catch (e) {
         maquinas.value = []
-        error.value = 'No se pudo conectar con el servidor MOODU. Verifica tu conexion a internet.'
+        error.value = 'No se pudo conectar con el servidor KUSKA. Verifica tu conexion a internet.'
       }
     }
     async function desactivar(m) {
@@ -2914,11 +2922,11 @@ createApp({
         if (!Array.isArray(d)) {
           error.value = 'Sesion invalida o expirada: vuelve a iniciar sesion.'
           token.value = ''
-          localStorage.removeItem('moodu-admin-token')
+          localStorage.removeItem('kuska-admin-token')
         }
       } catch (e) {
         valoraciones.value = []
-        error.value = 'No se pudo conectar con el servidor MOODU. Verifica tu conexion a internet.'
+        error.value = 'No se pudo conectar con el servidor KUSKA. Verifica tu conexion a internet.'
       }
     }
     async function toggleValoracion(v) {
@@ -3036,7 +3044,7 @@ createApp({
       cargarValoraciones, toggleValoracion, eliminarValoracion, auditoria, cargarAuditoria,
       fotoOk,
       cargarValoracionesModulos, promedioMod, verValoracionesModulo,
-      // DISPOSITIVOS: modo de MOODU por licencia, packs de cupo y su edicion
+      // DISPOSITIVOS: modo de KUSKA por licencia, packs de cupo y su edicion
       packs, resumenDisp, packEditando, packAsignando,
       resumenDe, claseTipo, totalDe, planesDePack, planesDelPackElegido, precioPack,
       editarPack, guardarPack, eliminarPack,

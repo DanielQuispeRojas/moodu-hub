@@ -23,7 +23,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
 /**
- * Temas del Hub: los de FABRICA (los presets que trae MOODU de serie) NO se ofrecen
+ * Temas del Hub: los de FABRICA (los presets que trae KUSKA de serie) NO se ofrecen
  * en la Tienda, solo se ven en el panel admin.
  *
  * <p>Lo que se cuida aca: el filtro NO se hace en la query sino en Java, porque la

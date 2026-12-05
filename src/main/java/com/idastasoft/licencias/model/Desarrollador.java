@@ -4,9 +4,9 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Cuenta de desarrollador en el MOODU Hub. Puede publicar modulos de terceros
+ * Cuenta de desarrollador en el KUSKA Hub. Puede publicar modulos de terceros
  * (precio, tiempo de licencia, etc.) que adquiere el cliente al comprar. La
- * comision que se queda MOODU por cada venta se configura en hub-config.json.
+ * comision que se queda KUSKA por cada venta se configura en hub-config.json.
  */
 @Entity
 @Table(name = "desarrollador")

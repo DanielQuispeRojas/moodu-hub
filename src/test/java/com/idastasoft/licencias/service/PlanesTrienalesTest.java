@@ -4,7 +4,7 @@ import com.idastasoft.licencias.model.HubParametro;
 import com.idastasoft.licencias.model.LicenciaModulo;
 import com.idastasoft.licencias.model.ModuloCatalogo;
 import com.idastasoft.licencias.model.ModuloPlan;
-import com.idastasoft.licencias.model.TipoMoodu;
+import com.idastasoft.licencias.model.TipoKuska;
 import com.idastasoft.licencias.repository.HubParametroRepo;
 import com.idastasoft.licencias.repository.LicenciaModuloRepo;
 import com.idastasoft.licencias.repository.ModuloPlanRepo;
@@ -210,10 +210,10 @@ class PlanesTrienalesTest {
     }
 
     @Test
-    @DisplayName("MOODU PLUS admite TRIENAL; PRO sigue sin plazo cerrado")
+    @DisplayName("KUSKA PLUS admite TRIENAL; PRO sigue sin plazo cerrado")
     void periodicidadesPorTier() {
-        assertTrue(TipoMoodu.PLUS.admite("TRIENAL"));
-        assertFalse(TipoMoodu.PRO.admite("TRIENAL"));
-        assertTrue(TipoMoodu.PLUS.admite("PERMANENTE"));
+        assertTrue(TipoKuska.PLUS.admite("TRIENAL"));
+        assertFalse(TipoKuska.PRO.admite("TRIENAL"));
+        assertTrue(TipoKuska.PLUS.admite("PERMANENTE"));
     }
 }

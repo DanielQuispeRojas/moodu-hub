@@ -6,14 +6,14 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Tipo (tier) de MOODU. NO es un modulo: es el alcance del SISTEMA (el core).
+ * Tipo (tier) de KUSKA. NO es un modulo: es el alcance del SISTEMA (el core).
  * Los modulos se contratan aparte.
  *
  * <p><b>Fuente de verdad: la lista de modulos de la licencia.</b> No hay una
  * columna "tipo" que pueda contradecir a la lista:</p>
  * <ul>
- *   <li>Si la licencia trae {@code moodu_pro} =&gt; <b>PRO</b>.</li>
- *   <li>Si trae {@code moodu_plus} =&gt; <b>PLUS</b>.</li>
+ *   <li>Si la licencia trae {@code kuska_pro} =&gt; <b>PRO</b>.</li>
+ *   <li>Si trae {@code kuska_plus} =&gt; <b>PLUS</b>.</li>
  *   <li>Si no trae ninguna =&gt; <b>GRATIS</b> (el que todos pueden tener).</li>
  * </ul>
  * Asi los plazos los trae cada modulo de la licencia por su cuenta
@@ -28,19 +28,19 @@ import java.util.Set;
  *       unen). A futuro: ceder central.</li>
  *   <li><b>PRO</b>: + <b>todos los modulos oficiales</b> (no hace falta
  *       licenciarlos uno por uno) y <b>dispositivos ilimitados</b>. Los modulos
- *       de TERCEROS siguen con su propia licencia (MOODU no los cubre).</li>
+ *       de TERCEROS siguen con su propia licencia (KUSKA no los cubre).</li>
  * </ul>
  */
-public enum TipoMoodu {
+public enum TipoKuska {
 
     GRATIS,
     PLUS,
     PRO;
 
     /** Clave de catalogo del PLUS (plan TRIENAL desde HUB-11). */
-    public static final String CLAVE_PLUS = "moodu_plus";
+    public static final String CLAVE_PLUS = "kuska_plus";
     /** Clave de catalogo del PRO (plan MENSUAL o ANUAL). */
-    public static final String CLAVE_PRO = "moodu_pro";
+    public static final String CLAVE_PRO = "kuska_pro";
 
     /** Capacidad: el core puede actuar como maquina central (canal + NODOs). */
     public static final String CAP_MODO_CENTRAL = "MODO_CENTRAL";
@@ -49,7 +49,7 @@ public enum TipoMoodu {
     /** Capacidad: el cupo de dispositivos no aplica (ilimitado). */
     public static final String CAP_DISPOSITIVOS_ILIMITADOS = "DISPOSITIVOS_ILIMITADOS";
 
-    public static TipoMoodu de(String valor) {
+    public static TipoKuska de(String valor) {
         if (valor == null || valor.isBlank()) return GRATIS;
         try {
             return valueOf(valor.trim().toUpperCase(Locale.ROOT));
@@ -63,10 +63,10 @@ public enum TipoMoodu {
     }
 
     /**
-     * Tipo de MOODU de una licencia, deducido de sus modulos. PRO pisa a PLUS
+     * Tipo de KUSKA de una licencia, deducido de sus modulos. PRO pisa a PLUS
      * (si alguien los tuviera a la vez, manda el mayor alcance).
      */
-    public static TipoMoodu deLicencia(List<String> modulos) {
+    public static TipoKuska deLicencia(List<String> modulos) {
         if (modulos == null) return GRATIS;
         boolean plus = false;
         for (String m : modulos) {
@@ -79,12 +79,12 @@ public enum TipoMoodu {
     }
 
     /**
-     * Tipo al que pertenece una CLAVE DE CATALOGO ({@code moodu_plus} /
-     * {@code moodu_pro}), o null si el modulo no es un tier del sistema.
+     * Tipo al que pertenece una CLAVE DE CATALOGO ({@code kuska_plus} /
+     * {@code kuska_pro}), o null si el modulo no es un tier del sistema.
      * Lo usa el Hub para validar la periodicidad del plan al guardarlo: PLUS
      * TRIENAL (PERMANENTE solo se lee de legado), PRO solo MENSUAL o ANUAL.
      */
-    public static TipoMoodu deClaveCatalogo(String clave) {
+    public static TipoKuska deClaveCatalogo(String clave) {
         if (clave == null || clave.isBlank()) return null;
         String c = clave.trim().toLowerCase(Locale.ROOT);
         if (c.equals(CLAVE_PRO)) return PRO;
@@ -92,7 +92,7 @@ public enum TipoMoodu {
         return null;
     }
 
-    /** true si la clave es un tier de MOODU (PLUS/PRO) y no un modulo normal. */
+    /** true si la clave es un tier de KUSKA (PLUS/PRO) y no un modulo normal. */
     public static boolean esClaveTier(String clave) {
         return deClaveCatalogo(clave) != null;
     }
@@ -172,9 +172,9 @@ public enum TipoMoodu {
 
     public String etiqueta() {
         return switch (this) {
-            case GRATIS -> "MOODU Gratis";
-            case PLUS -> "MOODU Plus";
-            case PRO -> "MOODU Pro";
+            case GRATIS -> "KUSKA Gratis";
+            case PLUS -> "KUSKA Plus";
+            case PRO -> "KUSKA Pro";
         };
     }
 

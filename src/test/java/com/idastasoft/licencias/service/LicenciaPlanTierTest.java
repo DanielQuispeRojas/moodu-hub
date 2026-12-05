@@ -3,7 +3,7 @@ package com.idastasoft.licencias.service;
 import com.idastasoft.licencias.model.Licencia;
 import com.idastasoft.licencias.model.ModuloCatalogo;
 import com.idastasoft.licencias.model.ModuloPlan;
-import com.idastasoft.licencias.model.TipoMoodu;
+import com.idastasoft.licencias.model.TipoKuska;
 import com.idastasoft.licencias.repository.LicenciaModuloRepo;
 import com.idastasoft.licencias.repository.LicenciaPackRepo;
 import com.idastasoft.licencias.repository.LicenciaRepo;
@@ -83,62 +83,62 @@ class LicenciaPlanTierTest {
     @Test
     @DisplayName("PLUS acepta TRIENAL y guarda el termino")
     void plusTrienalOk() {
-        when(moduloRepo.findByClave("moodu_plus")).thenReturn(modulo("moodu_plus", ModuloCatalogo.TipoLicencia.PAGA));
-        licencias.guardarTerminos(licencia(), List.of(termino("moodu_plus", "TRIENAL", 1)));
+        when(moduloRepo.findByClave("kuska_plus")).thenReturn(modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA));
+        licencias.guardarTerminos(licencia(), List.of(termino("kuska_plus", "TRIENAL", 1)));
         ArgumentCaptor<com.idastasoft.licencias.model.LicenciaModulo> cap =
                 ArgumentCaptor.forClass(com.idastasoft.licencias.model.LicenciaModulo.class);
         verify(terminoRepo).save(cap.capture());
         assertEquals(com.idastasoft.licencias.model.LicenciaModulo.PlanModulo.TRIENAL, cap.getValue().getPlan());
-        assertEquals("moodu_plus", cap.getValue().getModuloClave());
+        assertEquals("kuska_plus", cap.getValue().getModuloClave());
     }
 
     @Test
     @DisplayName("PLUS rechaza MENSUAL con motivo de periodicidad")
     void plusMensualRechazado() {
-        when(moduloRepo.findByClave("moodu_plus")).thenReturn(modulo("moodu_plus", ModuloCatalogo.TipoLicencia.PAGA));
+        when(moduloRepo.findByClave("kuska_plus")).thenReturn(modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA));
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> licencias.guardarTerminos(licencia(), List.of(termino("moodu_plus", "MENSUAL", 12))));
-        assertTrue(e.getMessage().contains("MOODU PLUS"));
+                () -> licencias.guardarTerminos(licencia(), List.of(termino("kuska_plus", "MENSUAL", 12))));
+        assertTrue(e.getMessage().contains("KUSKA PLUS"));
         verify(terminoRepo, never()).save(any());
     }
 
     @Test
     @DisplayName("PRO rechaza TRIENAL; acepta MENSUAL")
     void proTrienalRechazadoYMensualOk() {
-        when(moduloRepo.findByClave("moodu_pro")).thenReturn(modulo("moodu_pro", ModuloCatalogo.TipoLicencia.PAGA));
+        when(moduloRepo.findByClave("kuska_pro")).thenReturn(modulo("kuska_pro", ModuloCatalogo.TipoLicencia.PAGA));
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
-                () -> licencias.guardarTerminos(licencia(), List.of(termino("moodu_pro", "TRIENAL", 1))));
-        assertTrue(e.getMessage().contains("MOODU PRO"));
-        licencias.guardarTerminos(licencia(), List.of(termino("moodu_pro", "MENSUAL", 1)));
+                () -> licencias.guardarTerminos(licencia(), List.of(termino("kuska_pro", "TRIENAL", 1))));
+        assertTrue(e.getMessage().contains("KUSKA PRO"));
+        licencias.guardarTerminos(licencia(), List.of(termino("kuska_pro", "MENSUAL", 1)));
     }
 
     @Test
     @DisplayName("clave escrita con guion se canoniza al modo correspondiente")
     void claveConGuionSeCanoniza() {
-        when(moduloRepo.findByClave("moodu_plus")).thenReturn(modulo("moodu_plus", ModuloCatalogo.TipoLicencia.PAGA));
-        licencias.guardarTerminos(licencia(), List.of(termino("moodu-plus", "TRIENAL", 1)));
+        when(moduloRepo.findByClave("kuska_plus")).thenReturn(modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA));
+        licencias.guardarTerminos(licencia(), List.of(termino("kuska-plus", "TRIENAL", 1)));
         ArgumentCaptor<com.idastasoft.licencias.model.LicenciaModulo> cap =
                 ArgumentCaptor.forClass(com.idastasoft.licencias.model.LicenciaModulo.class);
         verify(terminoRepo).save(cap.capture());
-        assertEquals("moodu_plus", cap.getValue().getModuloClave());
+        assertEquals("kuska_plus", cap.getValue().getModuloClave());
     }
 
     @Test
     @DisplayName("PERMANENTE de pago sigue rechazado; GRATIS lo conserva")
     void permanenteSoloGratis() {
-        when(moduloRepo.findByClave("moodu_plus")).thenReturn(modulo("moodu_plus", ModuloCatalogo.TipoLicencia.PAGA));
+        when(moduloRepo.findByClave("kuska_plus")).thenReturn(modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA));
         when(moduloRepo.findByClave("modulo-gratis")).thenReturn(modulo("modulo-gratis", ModuloCatalogo.TipoLicencia.GRATIS));
         assertThrows(IllegalArgumentException.class,
-                () -> licencias.guardarTerminos(licencia(), List.of(termino("moodu_plus", "PERMANENTE", 1))));
+                () -> licencias.guardarTerminos(licencia(), List.of(termino("kuska_plus", "PERMANENTE", 1))));
         licencias.guardarTerminos(licencia(), List.of(termino("modulo-gratis", "PERMANENTE", 1)));
     }
 
     @Test
     @DisplayName("la semilla del catalogo crea PLUS con plan TRIENAL (nunca PERMANENTE)")
     void semillaPlusTrienal() {
-        TierMooduSemillaRunner runner = new TierMooduSemillaRunner(moduloRepo, planRepo);
-        when(moduloRepo.findByClave(TipoMoodu.CLAVE_PLUS)).thenReturn(null);
-        when(moduloRepo.findByClave(TipoMoodu.CLAVE_PRO)).thenReturn(null);
+        TierKuskaSemillaRunner runner = new TierKuskaSemillaRunner(moduloRepo, planRepo);
+        when(moduloRepo.findByClave(TipoKuska.CLAVE_PLUS)).thenReturn(null);
+        when(moduloRepo.findByClave(TipoKuska.CLAVE_PRO)).thenReturn(null);
         when(moduloRepo.saveAll(any())).thenAnswer(i -> i.getArgument(0));
         when(planRepo.saveAll(any())).thenAnswer(i -> i.getArgument(0));
         runner.sembrarSiNoHay();
@@ -148,7 +148,7 @@ class LicenciaPlanTierTest {
         cap.getValue().forEach(planes::add);
         assertEquals(3, planes.size());
         ModuloPlan plus = planes.stream()
-                .filter(p -> p.getModulo() != null && TipoMoodu.CLAVE_PLUS.equals(p.getModulo().getClave()))
+                .filter(p -> p.getModulo() != null && TipoKuska.CLAVE_PLUS.equals(p.getModulo().getClave()))
                 .findFirst().orElseThrow();
         assertEquals(ModuloPlan.TipoPlan.TRIENAL, plus.getTipo());
     }

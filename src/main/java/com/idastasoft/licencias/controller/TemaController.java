@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 /**
- * Catalogo publico de THEMAS de MOODU. Lo consume Tienda > Temas del desktop.
+ * Catalogo publico de THEMAS de KUSKA. Lo consume Tienda > Temas del desktop.
  * No requiere auth (mismo criterio que el catalogo de modulos): solo expone
  * temas ACTIVOS y su archivo .json ya validado por el Hub.
  */
@@ -62,7 +62,7 @@ public class TemaController {
         return ResponseEntity.ok()
                 .contentType(MediaType.APPLICATION_JSON)
                 .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"moodu-theme-" + t.getClave() + ".json\"")
+                        "attachment; filename=\"kuska-theme-" + t.getClave() + ".json\"")
                 .header("Cache-Control", "public, max-age=3600")
                 .body(bytes);
     }

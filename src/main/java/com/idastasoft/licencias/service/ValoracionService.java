@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Valoraciones de MOODU y de modulos. Regla: un correo solo puede tener UNA
- * valoracion por destino (system = "moodu" o clave de modulo). Guardar una
+ * Valoraciones de KUSKA y de modulos. Regla: un correo solo puede tener UNA
+ * valoracion por destino (system = "kuska" o clave de modulo). Guardar una
  * segunda vez = EDITAR la existente (upsert) refrescando fechaModificacion.
  * El ordenamiento SIEMPRE es por fechaModificacion (ultimo cambio), no por
  * fechaCreacion.
@@ -25,10 +25,10 @@ public class ValoracionService {
         this.repo = repo;
     }
 
-    public static final String DESTINO_MOODU = "moodu";
+    public static final String DESTINO_KUSKA = "kuska";
 
     public Map<String, Object> guardar(String destino, String correo, int puntaje, String comentario) {
-        String dest = (destino == null || destino.isBlank()) ? DESTINO_MOODU : destino.trim().toLowerCase();
+        String dest = (destino == null || destino.isBlank()) ? DESTINO_KUSKA : destino.trim().toLowerCase();
         String mail = correo == null ? "" : correo.trim().toLowerCase();
         if (mail.isBlank() || !mail.contains("@") || mail.length() < 5) {
             throw new IllegalArgumentException("Correo electronico invalido");
@@ -54,7 +54,7 @@ public class ValoracionService {
     }
 
     public Map<String, Object> listar(String destino) {
-        String dest = (destino == null || destino.isBlank()) ? DESTINO_MOODU : destino.trim().toLowerCase();
+        String dest = (destino == null || destino.isBlank()) ? DESTINO_KUSKA : destino.trim().toLowerCase();
         List<Valoracion> items = repo.findByDestinoAndVisibleTrueOrderByFechaModificacionDesc(dest);
         return respuesta(dest, items);
     }
@@ -75,7 +75,7 @@ public class ValoracionService {
     }
 
     public Map<String, Object> mia(String destino, String correo) {
-        String dest = (destino == null || destino.isBlank()) ? DESTINO_MOODU : destino.trim().toLowerCase();
+        String dest = (destino == null || destino.isBlank()) ? DESTINO_KUSKA : destino.trim().toLowerCase();
         String mail = correo == null ? "" : correo.trim().toLowerCase();
         if (mail.isBlank()) {
             return Map.of("tiene", false);
@@ -119,7 +119,7 @@ public class ValoracionService {
      * (REQ-HUB-OPINIONES-01). Solo cuenta las visibles.
      */
     public Map<String, Object> resumen(String destino) {
-        String dest = (destino == null || destino.isBlank()) ? DESTINO_MOODU : destino.trim().toLowerCase();
+        String dest = (destino == null || destino.isBlank()) ? DESTINO_KUSKA : destino.trim().toLowerCase();
         List<Valoracion> items = repo.findByDestinoAndVisibleTrueOrderByFechaModificacionDesc(dest);
         Map<String, Object> r = new LinkedHashMap<>();
         r.put("destino", dest);

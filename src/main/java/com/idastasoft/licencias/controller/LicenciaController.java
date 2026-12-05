@@ -17,7 +17,7 @@ public class LicenciaController {
     }
 
     /**
-     * Valida una licencia desde el desktop MOODU. Es publico (el desktop solo
+     * Valida una licencia desde el desktop KUSKA. Es publico (el desktop solo
      * tiene correo + clave de activacion + id de hardware).
      */
     @PostMapping("/validar")
@@ -43,7 +43,7 @@ public class LicenciaController {
     /**
      * Plan del marketplace Comprape (docs/comprape.md R8/R9): modo, cupo de items y
      * cuando puede volver a cambiar su lista. SOLO LECTURA (no registra maquina),
-     * para que MOODU lo consulte seguido sin gastar cupo de maquinas.
+     * para que KUSKA lo consulte seguido sin gastar cupo de maquinas.
      */
     @GetMapping("/comprape/estado")
     public ResponseEntity<?> estadoComprape(@RequestParam String correo, @RequestParam String clave) {
@@ -53,7 +53,7 @@ public class LicenciaController {
     /**
      * Activa un modulo GRATUITO pedido desde la Tienda (REQ-HUB-ACTIVA-GRATIS-01).
      *
-     * <p>Publico porque MOODU solo tiene correo + clave de activacion. El Hub
+     * <p>Publico porque KUSKA solo tiene correo + clave de activacion. El Hub
      * <b>valida que el modulo sea realmente gratis</b>: si es de paga responde
      * {@code ok:false} con el motivo y NO toca la licencia. Un modulo gratuito
      * se otorga PERMANENTE.</p>

@@ -104,7 +104,7 @@ public class AdminDispositivosController {
     }
 
     /**
-     * Resumen de TODAS las licencias de una vez: tipo de MOODU, cupo base +
+     * Resumen de TODAS las licencias de una vez: tipo de KUSKA, cupo base +
      * extra y el pack vigente. El panel lo usa para la columna "Tipo" y para
      * la tarjeta de cupo sin llamar endpoint por licencia.
      */
@@ -118,7 +118,7 @@ public class AdminDispositivosController {
             m.put("id", l.getId());
             m.put("correo", l.getCorreo());
             m.put("activa", l.isActiva());
-            m.put("tipoMoodu", tipo.name());
+            m.put("tipoKuska", tipo.name());
             m.put("capacidades", tipo.capacidades());
             m.put("ilimitados", tipo.maquinasIlimitadas());
             m.put("base", l.getMaquinasPermitidas());
@@ -164,7 +164,7 @@ public class AdminDispositivosController {
             return ResponseEntity.ok(res);
         }
         res.put("ok", true);
-        res.put("tipoMoodu", licenciaService.tipoDe(l).name());
+        res.put("tipoKuska", licenciaService.tipoDe(l).name());
         res.put("base", l.getMaquinasPermitidas());
         res.put("incluidosModulos", licenciaService.dispositivosIncluidosDe(l));
         res.put("total", licenciaService.maquinasEfectivas(l));

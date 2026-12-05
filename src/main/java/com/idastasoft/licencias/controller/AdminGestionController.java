@@ -225,7 +225,7 @@ public class AdminGestionController {
     public ResponseEntity<?> desactivar(@PathVariable Long id, @PathVariable String idHardware) {
         boolean ok = licenciaService.desactivarMaquina(id, idHardware);
         return ResponseEntity.ok(Map.of("ok", ok, "mensaje",
-            ok ? "Maquina desactivada. El equipo cerrara sesion en MOODU." : "Maquina no encontrada"));
+            ok ? "Maquina desactivada. El equipo cerrara sesion en KUSKA." : "Maquina no encontrada"));
     }
 
     @DeleteMapping("/licencias/{id}/maquinas/{idHardware}")
@@ -287,6 +287,13 @@ public class AdminGestionController {
     @PostMapping("/catalogo/modulos")
     public ResponseEntity<?> crearModuloCatalogo(@RequestBody Map<String, Object> body) {
         try {
+            // REQ-HUB-QA-02-04 (F-04): una clave repetida es un rechazo de
+            // validacion, no un 500 con el SQL de la restriccion de unicidad.
+            String claveNueva = body.get("clave") == null ? null : String.valueOf(body.get("clave")).trim();
+            if (claveNueva != null && !claveNueva.isEmpty() && moduloRepo.findByClave(claveNueva) != null) {
+                return ResponseEntity.badRequest().body(java.util.Map.of("ok", false,
+                        "mensaje", "Ya existe un modulo con esa clave."));
+            }
             ModuloCatalogo m = new ModuloCatalogo();
             aplicarCamposModulo(m, body);
             ModuloCatalogo guardado = moduloRepo.save(m);
@@ -298,6 +305,11 @@ public class AdminGestionController {
             return ResponseEntity.ok(guardado);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", e.getMessage()));
+        } catch (org.springframework.dao.DataIntegrityViolationException e) {
+            // Carrera: otro admin creo la misma clave entre el pre-check y el
+            // save. El motivo sigue siendo accionable y nunca filtra SQL.
+            return ResponseEntity.badRequest().body(Map.of("ok", false,
+                    "mensaje", "Ya existe un modulo con esa clave."));
         }
     }
 
@@ -607,7 +619,7 @@ public class AdminGestionController {
             throw new IllegalArgumentException("La fecha fin del descuento no puede ser anterior al inicio.");
     }
 
-    // ─── VERSIONES DEL SISTEMA (instalador MOODU) ─────────
+    // ─── VERSIONES DEL SISTEMA (instalador KUSKA) ─────────
     @GetMapping("/versiones")
     public ResponseEntity<?> listarVersiones() {
         return ResponseEntity.ok(versionRepo.findAll());
@@ -742,7 +754,7 @@ public class AdminGestionController {
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
-    // ─── THEMAS DE MOODU (catalogo de Tienda > Temas) ─────────
+    // ─── THEMAS DE KUSKA (catalogo de Tienda > Temas) ─────────
     // El archivo .json viaja en el body (lo lee el panel con FileReader): el Hub
     // lo valida y NORMALIZA contra el mismo contrato del desktop, asi que un
     // tema guardado aqui siempre se puede aplicar y descargar.

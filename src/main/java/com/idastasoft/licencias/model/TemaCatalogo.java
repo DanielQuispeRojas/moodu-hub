@@ -5,7 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 /**
- * Theme de MOODU del catalogo del Hub (aplicable desde Tienda > Temas).
+ * Theme de KUSKA del catalogo del Hub (aplicable desde Tienda > Temas).
  * El archivo .json viaja DENTRO de la BD (columna contenido): el disco del
  * hosting es efimero y un theme en filesystem se perderia en cada redeploy.
  * El contenido ya viene NORMALIZADO por TemaCatalogoService (mismo contrato
@@ -19,7 +19,7 @@ public class TemaCatalogo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Clave tecnica unica y segura para URL (Ej: azul-moodu). */
+    /** Clave tecnica unica y segura para URL (Ej: azul-kuska). */
     @Column(nullable = false, unique = true, length = 80)
     private String clave;
 
@@ -57,7 +57,7 @@ public class TemaCatalogo {
     private String creadoPor;
 
     /**
-     * Tema de FABRICA (los presets que trae MOODU de serie): NO se ofrecen en la
+     * Tema de FABRICA (los presets que trae KUSKA de serie): NO se ofrecen en la
      * Tienda, solo se ven en el panel admin. Wrapper Boolean a proposito: las filas
      * viejas tienen NULL y deben leerse como "no es de fabrica" (= visible).
      * La siembra de fabrica lo marca, y hace un backfill idempotente de las que ya

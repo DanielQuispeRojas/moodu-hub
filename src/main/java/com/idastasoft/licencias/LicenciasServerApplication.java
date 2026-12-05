@@ -72,7 +72,11 @@ public class LicenciasServerApplication {
                         + "style-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; "
                         + "img-src 'self' data: https:; "
                         + "font-src 'self' data: https://cdn.jsdelivr.net; "
-                        + "connect-src 'self'; object-src 'none'; base-uri 'self'; "
+                        // F-05: los propios paneles cargan CSS desde jsdelivr; con
+                        // DevTools abierto el navegador pide el .map como conexion.
+                        // connect-src debe estar alineado con style-src/font-src.
+                        + "connect-src 'self' https://cdn.jsdelivr.net https://unpkg.com; "
+                        + "object-src 'none'; base-uri 'self'; "
                         + "frame-ancestors 'none'"));
                 if (h2Consola) headers.frameOptions(fo -> fo.disable()); // solo si se habilito
             })
@@ -82,7 +86,7 @@ public class LicenciasServerApplication {
 
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
-        // Origenes permitidos. Por defecto: el desktop MOODU (localhost:8080/5173
+        // Origenes permitidos. Por defecto: el desktop KUSKA (localhost:8080/5173
         // y variantes 127.0.0.1) y 'null' para que los dashboards abiertos como
         // archivo local (file://) sigan funcionando. En produccion se puede
         // restringir mas via CORS_ALLOWED_ORIGINS (separados por coma).
@@ -228,7 +232,7 @@ public class LicenciasServerApplication {
         };
     }
 
-    // REQ-HUB-TEMAS-01: publica los 8 presets de fabrica de MOODU en el catalogo
+    // REQ-HUB-TEMAS-01: publica los 8 presets de fabrica de KUSKA en el catalogo
     // de themes (idempotente: solo si no hay ninguna fila creada por "sistema").
     @Bean
     public CommandLineRunner sembrarTemasFabrica(com.idastasoft.licencias.service.TemaCatalogoService service) {

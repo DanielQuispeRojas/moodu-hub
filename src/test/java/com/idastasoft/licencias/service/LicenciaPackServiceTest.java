@@ -30,15 +30,15 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
 /**
- * Tipo de MOODU de la licencia y compra de packs de dispositivos
+ * Tipo de KUSKA de la licencia y compra de packs de dispositivos
  * (REQ-HUB-TIER-01 / REQ-HUB-PACK-DISP-01).
  *
  * <p>Lo que se verifica aqui es la regla comercial que mas importa:
  * <ul>
- *   <li>el tipo sale de los <b>modulos</b> de la licencia (moodu_plus /
- *       moodu_pro), nunca de una columna aparte;</li>
+ *   <li>el tipo sale de los <b>modulos</b> de la licencia (kuska_plus /
+ *       kuska_pro), nunca de una columna aparte;</li>
  *   <li>el cupo que se aplica es <b>base + extra del pack vigente</b>, y con
- *       MOODU Pro no hay tope (0 = ilimitado);</li>
+ *       KUSKA Pro no hay tope (0 = ilimitado);</li>
  *   <li>una compra = <b>un</b> pack activo (comprar otro lo reemplaza), y sin
  *       precio en esa forma de pago no se compra.</li>
  * </ul>
@@ -126,27 +126,27 @@ class LicenciaPackServiceTest {
         });
     }
 
-    // ─── Tipo de MOODU ───────────────────────────────────────────────
+    // ─── Tipo de KUSKA ───────────────────────────────────────────────
 
     @Test
-    @DisplayName("sin moodu_plus/pro el tipo es GRATIS (tambien sin licencia: es el estado por defecto)")
+    @DisplayName("sin kuska_plus/pro el tipo es GRATIS (tambien sin licencia: es el estado por defecto)")
     void tipoPorDefectoGratis() {
         assertEquals("GRATIS", service.tipoDe(licencia("recepcion")).name());
         assertEquals("GRATIS", service.tipoDe(licencia()).name());
     }
 
     @Test
-    @DisplayName("con moodu_plus el tipo es PLUS y el cupo sigue siendo el base")
+    @DisplayName("con kuska_plus el tipo es PLUS y el cupo sigue siendo el base")
     void plusConCupoBase() {
-        Licencia l = licencia("recepcion", "moodu_plus");
+        Licencia l = licencia("recepcion", "kuska_plus");
         assertEquals("PLUS", service.tipoDe(l).name());
         assertEquals(1, service.maquinasEfectivas(l));
     }
 
     @Test
-    @DisplayName("con moodu_pro el cupo efectivo es 0 = ilimitado")
+    @DisplayName("con kuska_pro el cupo efectivo es 0 = ilimitado")
     void proIlimitado() {
-        Licencia l = licencia("moodu_pro");
+        Licencia l = licencia("kuska_pro");
         assertEquals("PRO", service.tipoDe(l).name());
         assertEquals(0, service.maquinasEfectivas(l));
     }
@@ -154,14 +154,14 @@ class LicenciaPackServiceTest {
     @Test
     @DisplayName("el cupo base + un pack vigente = el total que ve el cliente")
     void cupoBaseMasExtra() {
-        licenciaCon("moodu_plus");
+        licenciaCon("kuska_plus");
         when(licenciaPackRepo.findByLicencia(any()))
                 .thenReturn(Optional.of(comprado("D10", LicenciaPack.Plan.PERMANENTE, null)));
         when(packRepo.findById("D10")).thenReturn(Optional.of(pack("D10", 10, false)));
 
         Map<String, Object> r = service.estadoDispositivos(CORREO, CLAVE);
         assertEquals(Boolean.TRUE, r.get("ok"));
-        assertEquals("PLUS", r.get("tipoMoodu"));
+        assertEquals("PLUS", r.get("tipoKuska"));
         assertEquals(1, r.get("base"));
         assertEquals(10, r.get("extra"));
         assertEquals(11, r.get("total"));
@@ -173,7 +173,7 @@ class LicenciaPackServiceTest {
     @Test
     @DisplayName("comprar un pack con precio lo deja vigente y lo reporta en el estado")
     void compraGuardaYReporta() {
-        licenciaCon("moodu_plus");
+        licenciaCon("kuska_plus");
         when(packRepo.findById("D5")).thenReturn(Optional.of(pack("D5", 5, true)));
         packVigenteEnRepo(null); // la licencia aun no tiene pack
 
@@ -189,7 +189,7 @@ class LicenciaPackServiceTest {
     @Test
     @DisplayName("el pack permanente no caduca")
     void compraPermanenteNoCaduca() {
-        licenciaCon("moodu_plus");
+        licenciaCon("kuska_plus");
         when(packRepo.findById("D10")).thenReturn(Optional.of(pack("D10", 10, false)));
         packVigenteEnRepo(null);
 
@@ -201,7 +201,7 @@ class LicenciaPackServiceTest {
     @Test
     @DisplayName("no se puede comprar un pack que no tiene precio en esa forma de pago")
     void compraRechazaSinPrecio() {
-        licenciaCon("moodu_plus");
+        licenciaCon("kuska_plus");
         when(packRepo.findById("D10")).thenReturn(Optional.of(pack("D10", 10, true))); // solo mensual
 
         Map<String, Object> r = service.comprarPackDispositivos(CORREO, CLAVE, "D10", "PERMANENTE");
@@ -210,9 +210,9 @@ class LicenciaPackServiceTest {
     }
 
     @Test
-    @DisplayName("con MOODU Pro no se compra nada (ya son ilimitados) y el estado lo explica")
+    @DisplayName("con KUSKA Pro no se compra nada (ya son ilimitados) y el estado lo explica")
     void proNoCompraPack() {
-        licenciaCon("moodu_pro");
+        licenciaCon("kuska_pro");
 
         Map<String, Object> compra = service.comprarPackDispositivos(CORREO, CLAVE, "D5", "MENSUAL");
         assertEquals(Boolean.FALSE, compra.get("ok"));
@@ -232,7 +232,7 @@ class LicenciaPackServiceTest {
     @Test
     @DisplayName("quitar el pack desactiva la fila (el cupo vuelve al base)")
     void quitarPack() {
-        when(licenciaRepo.findByCorreo(any())).thenReturn(Optional.of(licencia("moodu_plus")));
+        when(licenciaRepo.findByCorreo(any())).thenReturn(Optional.of(licencia("kuska_plus")));
         when(licenciaPackRepo.findByLicencia(any()))
                 .thenReturn(Optional.of(comprado("D10", LicenciaPack.Plan.PERMANENTE, null)));
         when(licenciaPackRepo.save(any())).thenAnswer(i -> i.getArgument(0));

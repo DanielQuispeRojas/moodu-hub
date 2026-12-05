@@ -11,11 +11,11 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 /**
- * Configuracion del MOODU Hub leida desde hub-config.json (editable por ti).
+ * Configuracion del KUSKA Hub leida desde hub-config.json (editable por ti).
  *
  * <p>Secciones que expone:</p>
  * <ul>
- *   <li><b>comision</b>: lo que MOODU se queda por venta de modulos de terceros.</li>
+ *   <li><b>comision</b>: lo que KUSKA se queda por venta de modulos de terceros.</li>
  *   <li><b>contacto</b>: tus medios (whatsapp, correo, fanpage, web...). Es la
  *       SEMILLA de la primera vez; el dato que vale es el de la tabla
  *       {@code hub_contacto}, que edita el panel admin (el disco del hosting

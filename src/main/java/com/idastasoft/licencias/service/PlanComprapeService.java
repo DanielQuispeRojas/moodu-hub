@@ -17,7 +17,7 @@ import java.util.Map;
  * Plan del marketplace Comprape de una licencia (docs/comprape.md 4.2, R8/R9).
  *
  * <p><b>Frontera:</b> el Hub es la verdad COMERCIAL (que plan tiene, cuanto cupo le
- * queda, cuando puede volver a cambiar la lista). MOODU solo lo muestra y jamas lo
+ * queda, cuando puede volver a cambiar la lista). KUSKA solo lo muestra y jamas lo
  * decide; Comprape es quien acepta o rechaza la publicacion.</p>
  *
  * <p><b>Sin fila = GRATUITO:</b> una licencia que nunca se configuro tiene el plan
@@ -34,7 +34,7 @@ public class PlanComprapeService {
         this.licenciaRepo = licenciaRepo;
     }
 
-    /** Estado que lee MOODU (solo lectura, nunca inventa). */
+    /** Estado que lee KUSKA (solo lectura, nunca inventa). */
     @Transactional(readOnly = true)
     public Map<String, Object> estadoDe(Licencia licencia) {
         PlanComprape p = licencia != null

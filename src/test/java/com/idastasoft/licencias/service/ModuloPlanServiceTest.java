@@ -221,37 +221,37 @@ class ModuloPlanServiceTest {
                 Map.of("tipo", "TRIMESTRAL", "precio", "1")));
     }
 
-    // ─── Modulos que son un TIER de MOODU (PLUS / PRO) ────────────────
+    // ─── Modulos que son un TIER de KUSKA (PLUS / PRO) ────────────────
 
     @Test
-    @DisplayName("moodu_plus solo admite TRIENAL (antes PERMANENTE)")
+    @DisplayName("kuska_plus solo admite TRIENAL (antes PERMANENTE)")
     void plusSoloTrienal() {
         when(repo.findByModuloIdOrderByOrdenAscIdAsc(1L)).thenReturn(List.of());
         when(repo.save(any(ModuloPlan.class))).thenAnswer(i -> i.getArgument(0));
 
-        Map<String, Object> ok = service.guardar(modulo("moodu_plus", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1200"), 0),
+        Map<String, Object> ok = service.guardar(modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1200"), 0),
                 Map.of("tipo", "TRIENAL", "precio", "1200"));
         assertEquals("TRIENAL", ok.get("tipo"));
 
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.guardar(
-                modulo("moodu_plus", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1200"), 0),
+                modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1200"), 0),
                 Map.of("tipo", "MENSUAL", "precio", "1200")));
         assertTrue(e.getMessage().contains("TRIENAL"), e.getMessage());
     }
 
     @Test
-    @DisplayName("moodu_pro admite MENSUAL y ANUAL, pero no TRIENAL")
+    @DisplayName("kuska_pro admite MENSUAL y ANUAL, pero no TRIENAL")
     void proNoAdmiteTrienal() {
         when(repo.findByModuloIdOrderByOrdenAscIdAsc(1L)).thenReturn(List.of(mensual("299")));
         when(repo.save(any(ModuloPlan.class))).thenAnswer(i -> i.getArgument(0));
 
         for (String tipo : new String[]{"MENSUAL", "ANUAL"}) {
-            Map<String, Object> ok = service.guardar(modulo("moodu_pro", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("299"), 30),
+            Map<String, Object> ok = service.guardar(modulo("kuska_pro", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("299"), 30),
                     Map.of("tipo", tipo, "precio", "299"));
             assertEquals(tipo, ok.get("tipo"));
         }
         assertThrows(IllegalArgumentException.class, () -> service.guardar(
-                modulo("moodu_pro", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("299"), 30),
+                modulo("kuska_pro", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("299"), 30),
                 Map.of("tipo", "TRIENAL", "precio", "299")));
     }
 
@@ -343,5 +343,56 @@ class ModuloPlanServiceTest {
                 BigDecimal.ZERO, 0);
         assertEquals(0, BigDecimal.ZERO.compareTo(
                 service.precioDeEntrada(planes, votaciones, votaciones.getPrecio())));
+    }
+
+    // ─── HUB-QA-02 (2026-12-04) ───────────────────────────────────
+
+    @Test
+    @DisplayName("F-03: plan PAGA sin precio -> 400 con motivo (antes guardaba 0.00)")
+    void precioAusenteEnPagaSeRechaza() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.guardar(
+                modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1500"), 30),
+                Map.of("tipo", "TRIENAL")));
+        assertTrue(e.getMessage().contains("mayor a 0"));
+        org.mockito.Mockito.verify(repo, org.mockito.Mockito.never()).save(any(ModuloPlan.class));
+    }
+
+    @Test
+    @DisplayName("F-03: plan PAGA con precio 0 -> se rechaza; GRATIS sigue en 0")
+    void precioCeroEnPagaSeRechaza() {
+        assertThrows(IllegalArgumentException.class, () -> service.guardar(
+                modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1500"), 30),
+                Map.of("tipo", "TRIENAL", "precio", 0)));
+        when(repo.findByModuloIdOrderByOrdenAscIdAsc(1L)).thenReturn(List.of());
+        Map<String, Object> gratis = service.guardar(
+                modulo("votaciones", ModuloCatalogo.TipoLicencia.GRATIS, BigDecimal.ZERO, 0),
+                Map.of("tipo", "MENSUAL", "precio", 0));
+        assertEquals(BigDecimal.ZERO, gratis.get("precio"), "un módulo GRATIS sí puede quedar en 0");
+    }
+
+    @Test
+    @DisplayName("F-02: conversion colisiona con un TRIENAL previo -> fusiona, no deja PERMANENTE")
+    void conversionConColisionFusiona() {
+        ModuloCatalogo paga = modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA,
+                new BigDecimal("1200"), 0);
+        ModuloPlan legacy = new ModuloPlan();
+        legacy.setId(1L);
+        legacy.setModulo(paga);
+        legacy.setTipo(ModuloPlan.TipoPlan.PERMANENTE);
+        legacy.setPrecio(new BigDecimal("1200"));
+        legacy.setActivo(true);
+        ModuloPlan trienal = new ModuloPlan();
+        trienal.setId(2L);
+        trienal.setModulo(paga);
+        trienal.setTipo(ModuloPlan.TipoPlan.TRIENAL);
+        trienal.setPrecio(BigDecimal.ZERO);
+        trienal.setActivo(false);
+        when(repo.findAll()).thenReturn(List.of(legacy, trienal));
+        when(repo.findByModuloIdOrderByOrdenAscIdAsc(1L)).thenReturn(List.of(legacy, trienal));
+
+        assertEquals(1, service.convertirPermanentesDePago());
+        assertEquals(0, new BigDecimal("1200").compareTo(trienal.getPrecio()));
+        assertTrue(trienal.isActivo(), "se conserva el estado del plan de pago vigente");
+        org.mockito.Mockito.verify(repo).delete(legacy);
     }
 }
