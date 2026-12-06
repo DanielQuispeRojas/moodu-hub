@@ -345,6 +345,92 @@ class ModuloPlanServiceTest {
                 service.precioDeEntrada(planes, votaciones, votaciones.getPrecio())));
     }
 
+    // ─── REQ-HUB-CAT-01/02/05 (2026-12-06) ────────────────────────
+
+    private ModuloPlan anual(String precio, boolean manual) {
+        ModuloPlan p = new ModuloPlan();
+        p.setId(8L);
+        p.setTipo(ModuloPlan.TipoPlan.ANUAL);
+        p.setPrecio(new BigDecimal(precio));
+        p.setPrecioManual(manual);
+        p.setPeriodos(1);
+        return p;
+    }
+
+    @Test
+    @DisplayName("REQ-HUB-CAT-02: ANUAL fijado a mano NO se recalcula al guardar MENSUAL")
+    void anualManualNoSeRecalcula() {
+        ModuloPlan manual = anual("850", true);
+        when(repo.findByModuloIdOrderByOrdenAscIdAsc(1L)).thenReturn(List.of(mensual("79"), manual));
+        service.guardar(modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1500"), 30),
+                Map.of("tipo", "MENSUAL", "precio", "79"));
+        assertEquals(0, new BigDecimal("850").compareTo(manual.getPrecio()));
+        assertTrue(manual.esPrecioManual());
+    }
+
+    @Test
+    @DisplayName("REQ-HUB-CAT-02: ANUAL automático sí se deriva del factor")
+    void anualAutomaticoSeDeriva() {
+        ModuloPlan automatico = anual("790", false);
+        when(repo.findByModuloIdOrderByOrdenAscIdAsc(1L)).thenReturn(List.of(mensual("79"), automatico));
+        service.guardar(modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1500"), 30),
+                Map.of("tipo", "MENSUAL", "precio", "69"));
+        assertEquals(0, new BigDecimal("690.00").compareTo(automatico.getPrecio()));
+        assertFalse(automatico.esPrecioManual());
+    }
+
+    @Test
+    @DisplayName("REQ-HUB-CAT-02: guardar ANUAL con precioManual=true respeta el precio")
+    void guardarAnualManualRespetaPrecio() {
+        sinPlanesPropios();
+        Map<String, Object> out = service.guardar(
+                modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, new BigDecimal("1500"), 30),
+                Map.of("tipo", "ANUAL", "precio", "880", "precioManual", Boolean.TRUE));
+        assertEquals(0, new BigDecimal("880").compareTo((BigDecimal) out.get("precio")));
+        assertEquals(Boolean.TRUE, out.get("precioManual"));
+    }
+
+    @Test
+    @DisplayName("REQ-HUB-CAT-01: precio con 3 decimales se rechaza con motivo")
+    void precioConTresDecimalesSeRechaza() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
+                service.guardar(modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, BigDecimal.ZERO, 0),
+                        Map.of("tipo", "MENSUAL", "precio", "79.001")));
+        assertTrue(e.getMessage().contains("2 decimales"));
+    }
+
+    @Test
+    @DisplayName("REQ-HUB-CAT-01: precio fuera de rango se rechaza sin filtrar SQL")
+    void precioFueraDeRangoSeRechaza() {
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () ->
+                service.guardar(modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, BigDecimal.ZERO, 0),
+                        Map.of("tipo", "MENSUAL", "precio", "999999999999")));
+        assertTrue(e.getMessage().contains("maximo permitido"));
+    }
+
+    @Test
+    @DisplayName("REQ-HUB-CAT-05: validar alta con los 3 precios pasa; tier Plus rechaza MENSUAL")
+    void validarPlanesDeAltaTier() {
+        ModuloCatalogo caja = modulo("caja", ModuloCatalogo.TipoLicencia.PAGA, BigDecimal.ZERO, 0);
+        Map<String, BigDecimal> tres = new java.util.LinkedHashMap<>();
+        tres.put("MENSUAL", new BigDecimal("79"));
+        tres.put("ANUAL", new BigDecimal("790"));
+        tres.put("TRIENAL", new BigDecimal("2370"));
+        assertDoesNotThrow(() -> service.validarPlanesDeAlta(caja, tres));
+
+        ModuloCatalogo plus = modulo("kuska_plus", ModuloCatalogo.TipoLicencia.PAGA, BigDecimal.ZERO, 0);
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> service.validarPlanesDeAlta(plus, tres));
+        assertTrue(e.getMessage().contains("KUSKA PLUS"));
+
+        // Un plan NO ofrecido (precio null) no se valida: Plus con solo TRIENAL pasa.
+        Map<String, BigDecimal> soloTrienal = new java.util.LinkedHashMap<>();
+        soloTrienal.put("MENSUAL", null);
+        soloTrienal.put("ANUAL", null);
+        soloTrienal.put("TRIENAL", new BigDecimal("3000"));
+        assertDoesNotThrow(() -> service.validarPlanesDeAlta(plus, soloTrienal));
+    }
+
     // ─── HUB-QA-02 (2026-12-04) ───────────────────────────────────
 
     @Test

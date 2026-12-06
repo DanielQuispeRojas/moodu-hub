@@ -741,30 +741,64 @@
             <textarea id="cat-desc" v-model="nuevoM.descripcion" rows="1" class="form-control form-control-sm" placeholder="Que hace este modulo"></textarea>
           </div>
         </div>
-        <div class="section-title">Origen y precio</div>
+        <div class="section-title">Clasificación</div>
         <div class="row g-2">
-          <div class="col-3">
+          <div class="col-4">
+            <label class="form-label small mb-0">Capa (tier operativo) <span title="Nivel de decisión del sistema: los mismos seis tiers que los manifests del core. No es el plan comercial GRATIS/PLUS/PRO.">!</span></label>
+            <select v-model="nuevoM.capa" class="form-select form-select-sm">
+              <option v-for="c in CAPAS_MODULO" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label small mb-0">Clasificación <span title="VERTICAL = una industria; TRANSVERSAL = sirve a cualquier industria; SISTEMA = amplía el alcance de KUSKA.">!</span></label>
+            <select v-model="nuevoM.clasificacion" class="form-select form-select-sm">
+              <option v-for="c in CLASIFICACIONES_MODULO" :key="c" :value="c">{{ c }}</option>
+            </select>
+          </div>
+          <div class="col-4">
+            <label class="form-label small mb-0">Fecha de publicacion</label>
+            <input v-model="nuevoM.fechaPublicacion" type="date" class="form-control form-control-sm" />
+          </div>
+        </div>
+        <div class="section-title">Origen y precios de los planes</div>
+        <div class="row g-2">
+          <div class="col-4">
             <label class="form-label small mb-0">Origen</label>
             <select v-model="nuevoM.origen" class="form-select form-select-sm"><option value="OFICIAL">Oficial</option><option value="TERCERO">Tercero</option></select>
           </div>
-          <div class="col-3">
+          <div class="col-4">
             <label class="form-label small mb-0">Tipo</label>
             <select v-model="nuevoM.tipo" class="form-select form-select-sm"><option value="GRATIS">Gratis</option><option value="PAGA">Pago</option></select>
           </div>
-          <div class="col-3">
-            <label class="form-label small mb-0">Precio</label>
-            <input v-model.number="nuevoM.precio" type="number" min="0" step="0.01" class="form-control form-control-sm" placeholder="0.00" :disabled="nuevoM.tipo==='GRATIS'" />
-          </div>
-          <div class="col-3">
+          <div class="col-4">
             <label class="form-label small mb-0">Version</label>
             <input v-model="nuevoM.version" class="form-control form-control-sm" placeholder="1.0.0" />
           </div>
         </div>
-        <div class="row g-2 mt-0">
+        <div v-if="nuevoM.tipo==='PAGA'" class="row g-2 mt-1">
+          <div v-if="planesDeModulo(nuevoM).includes('MENSUAL')" class="col-4">
+            <label class="form-label small mb-0">Precio mensual</label>
+            <input v-model.number="nuevoM.precioMensual" type="number" min="0.01" step="0.01" class="form-control form-control-sm" placeholder="79.00" />
+          </div>
+          <div v-if="planesDeModulo(nuevoM).includes('ANUAL')" class="col-4">
+            <label class="form-label small mb-0">Precio anual <span title="Sugerencia = precio mensual × factor del Hub. Si lo deja vacío se calcula solo; si lo escribe, queda fijo.">!</span></label>
+            <input v-model.number="nuevoM.precioAnual" type="number" min="0.01" step="0.01" class="form-control form-control-sm" :placeholder="sugerenciaAnual()" />
+          </div>
+          <div v-if="planesDeModulo(nuevoM).includes('TRIENAL')" class="col-4">
+            <label class="form-label small mb-0">Precio plan de {{ numeroAnios() }} años</label>
+            <input v-model.number="nuevoM.precioTrienal" type="number" min="0.01" step="0.01" class="form-control form-control-sm" placeholder="2370.00" />
+          </div>
+        </div>
+        <div v-else class="form-hint mt-1">Un módulo GRATIS no tiene planes de pago: se publica sin vencimiento.</div>
+        <div class="section-title">Icono y fotos de muestra</div>
+        <div class="row g-2">
           <div class="col-4">
-            <label class="form-label small mb-0">Fecha de publicacion</label>
-            <input v-model="nuevoM.fechaPublicacion" type="date" class="form-control form-control-sm" />
-            <div class="form-hint">Automática (hoy) si la dejas vacía. Se muestra en la Tienda junto al desarrollador.</div>
+            <label class="form-label small mb-0">Icono (PNG/JPEG/WebP, hasta 512 KB)</label>
+            <input ref="inputIconoNuevo" type="file" accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm" @change="cambiarIconoNuevo" />
+          </div>
+          <div class="col-8">
+            <label class="form-label small mb-0">Fotos de muestra (hasta 10, hasta 1 MB cada una)</label>
+            <input ref="inputFotosNuevo" type="file" multiple accept="image/png,image/jpeg,image/webp" class="form-control form-control-sm" @change="cambiarFotosNuevas" />
           </div>
         </div>
         <div class="section-title">Links tecnicos</div>
@@ -804,13 +838,14 @@
         <h6 class="mb-2">Módulos del catálogo</h6>
         <div class="table-responsive">
         <table class="table table-sm table-striped align-middle mb-0">
-          <thead><tr><th>Clave</th><th>Nombre</th><th>Origen</th><th>Tipo</th><th>Precio</th><th>Versión</th><th>Guía</th><th>Fotos</th><th>Valoración</th><th>Activo</th><th></th></tr></thead>
+          <thead><tr><th>Clave</th><th>Nombre</th><th>Origen</th><th>Tipo</th><th>Clasificación</th><th>Precio</th><th>Versión</th><th>Guía</th><th>Fotos</th><th>Valoración</th><th>Activo</th><th></th></tr></thead>
           <tbody>
             <tr v-for="m in catalogo" :key="m.id">
               <td><code>{{ m.clave }}</code></td>
               <td>{{ m.nombre }}</td>
               <td>{{ m.origen }}</td>
               <td>{{ m.tipo }}</td>
+              <td class="small">{{ (m.capa || 'Sin capa') + ' · ' + (m.clasificacion || 'Sin clasificar') }}</td>
               <td>{{ m.tipo === 'PAGA' ? 'S/ ' + m.precio : 'Gratis' }}</td>
               <td>{{ m.version }}</td>
               <td>
@@ -869,6 +904,20 @@
                   <select v-model="modEditando.tipo" class="form-select form-select-sm"><option value="GRATIS">Gratis</option><option value="PAGA">Pago</option></select>
                 </div>
                 <div class="col-3">
+                  <label class="form-label small mb-0">Capa (tier)</label>
+                  <select v-model="modEditando.capa" class="form-select form-select-sm">
+                    <option value="">Sin clasificar</option>
+                    <option v-for="c in CAPAS_MODULO" :key="c" :value="c">{{ c }}</option>
+                  </select>
+                </div>
+                <div class="col-3">
+                  <label class="form-label small mb-0">Clasificación</label>
+                  <select v-model="modEditando.clasificacion" class="form-select form-select-sm">
+                    <option value="">Sin clasificar</option>
+                    <option v-for="c in CLASIFICACIONES_MODULO" :key="c" :value="c">{{ c }}</option>
+                  </select>
+                </div>
+                <div class="col-3">
                   <label class="form-label small mb-0">Precio</label>
                   <input v-model.number="modEditando.precio" type="number" min="0" step="0.01" class="form-control form-control-sm" :disabled="modEditando.tipo==='GRATIS' || planesModulo.length > 0" :title="planesModulo.length > 0 ? 'Con planes propios, edite el precio en la tabla de planes (es lo que ve la Tienda)' : 'Precio del plan unico'" />
                 </div>
@@ -897,13 +946,16 @@
                      arriba como plan unico (no se rompe nada). -->
                 <div class="col-12">
                   <label class="form-label small mb-1">Planes de este módulo</label>
-                  <div class="form-hint mb-2">Define los planes que quieres ofrecer y el precio de cada uno. Si lo dejas vacio se usa el precio de arriba.</div>
+                  <div class="form-hint mb-2">Cada plan tiene su precio. El ANUAL se sugiere con el factor del Hub, pero puedes fijarlo a mano; en ese caso no se recalcula al cambiar el mensual.</div>
                   <div v-if="planesModulo.length" class="table-responsive">
                     <table class="table table-sm table-bordered align-middle mb-2">
                       <thead><tr><th>Plan</th><th style="width:110px;">Periodos</th><th style="width:130px;">Precio (S/)</th><th style="width:60px;"></th></tr></thead>
                       <tbody>
                         <tr v-for="p in planesModulo" :key="p.tipo">
-                          <td class="small">{{ etiquetaPlanCatalogo(p) }}</td>
+                          <td class="small">{{ etiquetaPlanCatalogo(p) }}
+                            <span v-if="p.tipo==='ANUAL'" class="badge text-bg-secondary"
+                              :title="p.precioManual ? 'Precio fijado a mano: no se recalcula' : 'Calculado con el factor del Hub'">{{ p.precioManual ? 'Manual' : 'Factor' }}</span>
+                          </td>
                           <td>
                             <input v-model.number="p.periodos" type="number" min="1" class="form-control form-control-sm"
                               :disabled="p.tipo === 'PERMANENTE' || p.tipo === 'TRIENAL'" />
@@ -1664,6 +1716,12 @@ createApp({
     const nueva = reactive(defaultLicencia())
     const nuevoP = reactive({ nombre:'', descripcion:'', precio:0, modulosSel:[], modulosExtra:'' })
     const nuevoM = reactive(defaultModulo())
+    // REQ-HUB-CAT-04: archivos del alta (no van dentro de nuevoM: File no debe
+    // serializarse en el POST JSON). Se suben tras conocer el id del módulo.
+    const nuevoIcono = ref(null)
+    const nuevasFotos = ref([])
+    const inputIconoNuevo = ref(null)
+    const inputFotosNuevo = ref(null)
     const nuevaV = reactive({ version:'', urlDescarga:'', notas:'' })
 
     function defaultLicencia() {
@@ -1672,8 +1730,13 @@ createApp({
     }
     function defaultModulo() {
       return { clave:'', nombre:'', version:'1.0.0', desarrollador:'', fechaPublicacion:'',
-        origen:'OFICIAL', tipo:'GRATIS', precio:0, descripcion:'', linkDescarga:'', linkRepositorio:'' }
+        origen:'OFICIAL', tipo:'GRATIS', precio:0, descripcion:'', linkDescarga:'', linkRepositorio:'',
+        // REQ-HUB-CAT-01/03: un precio por plan y la clasificación del catálogo.
+        precioMensual:null, precioAnual:null, precioTrienal:null,
+        capa:'OPERACION', clasificacion:'VERTICAL' }
     }
+    const CAPAS_MODULO = ['OPERACION','ADMINISTRACION','FINANZAS','CAJA','COMERCIO','CONTABILIDAD']
+    const CLASIFICACIONES_MODULO = ['VERTICAL','TRANSVERSAL','SISTEMA']
     function defaultTema() {
       return { nombre:'', clave:'', grupo:'claros', version:'1.0.0', descripcion:'', contenido:'', nombreArchivo:'', esFabrica:false }
     }
@@ -2128,12 +2191,52 @@ createApp({
     }
 
     // ─── CATALOGO ────────────────────────────────
+    function cambiarIconoNuevo(e) {
+      nuevoIcono.value = (e && e.target && e.target.files && e.target.files[0]) || null
+    }
+    function cambiarFotosNuevas(e) {
+      nuevasFotos.value = Array.from((e && e.target && e.target.files) || []).slice(0, 10)
+    }
+    function sugerenciaAnual() {
+      const m = Number(nuevoM.precioMensual) || 0
+      if (!m || !anualFactor.value) return 'Se calcula con el factor del Hub'
+      return 'Sugerencia ' + (m * anualFactor.value).toFixed(2)
+    }
+    async function subirArchivoAlta(url, file) {
+      const fd = new FormData()
+      fd.append('file', file)
+      // authSolo(): authHeaders() fija Content-Type JSON y rompe multipart.
+      const rr = await fetch(API + url, { method: 'POST', headers: authSolo(), body: fd })
+      if (rr.ok) return null
+      const dd = await rr.json().catch(() => ({}))
+      return dd.mensaje || ('No se pudo subir ' + (file.name || 'el archivo'))
+    }
     async function crearModulo() {
       const body = { ...nuevoM, fechaPublicacion: nuevoM.fechaPublicacion || null, activo: true }
       const r = await fetch(API + '/api/admin/gestion/catalogo/modulos', { method:'POST', headers: authHeaders(), body: JSON.stringify(body) })
       const d = await r.json().catch(() => ({}))
-      if (!r.ok && d.ok === false) error.value = tratarError(d, 'No se pudo crear el modulo')
-      else { reset(nuevoM, defaultModulo); cargar() }
+      if (!r.ok && d.ok === false) { error.value = tratarError(d, 'No se pudo crear el modulo'); return }
+
+      // REQ-HUB-CAT-04: el módulo ya existe; icono/fotos se suben con su id.
+      const id = d && d.id
+      const avisos = []
+      if (id && nuevoIcono.value) {
+        const fallo = await subirArchivoAlta(`/api/admin/gestion/catalogo/modulos/${id}/icono`, nuevoIcono.value)
+        if (fallo) avisos.push('icono: ' + fallo)
+      }
+      for (const foto of nuevasFotos.value) {
+        const fallo = await subirArchivoAlta(`/api/admin/gestion/catalogo/modulos/${id}/fotos`, foto)
+        if (fallo) avisos.push(foto.name + ': ' + fallo)
+      }
+      reset(nuevoM, defaultModulo)
+      nuevoIcono.value = null
+      nuevasFotos.value = []
+      if (inputIconoNuevo.value) inputIconoNuevo.value.value = ''
+      if (inputFotosNuevo.value) inputFotosNuevo.value.value = ''
+      cargar()
+      error.value = avisos.length
+        ? 'Módulo creado, pero no se subió: ' + avisos.join(' · ') + '. Corríjalo en Editar/Fotos.'
+        : ''
     }
     async function crearVersion() {
       const body = { ...nuevaV, activo: true }
@@ -2188,9 +2291,12 @@ createApp({
     async function guardarPlanApi(p) {
       const m = modEditando.value
       if (!m) return false
+      const payload = { tipo: p.tipo, periodos: Number(p.periodos) || 1, precio: Number(p.precio) || 0 }
+      // REQ-HUB-CAT-02: editar el ANUAL lo marca como fijado a mano, para que
+      // el backend no lo recalcule cuando cambie el MENSUAL.
+      if (p.tipo === 'ANUAL' && Number(p.precio) > 0) payload.precioManual = true
       const r = await fetch(API + `/api/admin/gestion/catalogo/modulos/${m.id}/planes`, {
-        method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({ tipo: p.tipo, periodos: Number(p.periodos) || 1, precio: Number(p.precio) || 0 })
+        method: 'POST', headers: authHeaders(), body: JSON.stringify(payload)
       })
       const d = await r.json().catch(() => ({}))
       if (!r.ok || d.ok === false) {
@@ -2212,13 +2318,11 @@ createApp({
 
     // Los cambios de periodo/precio de la tabla se aplican al guardar el modulo.
     async function guardarPlanesEditados() {
-      if (!modEditando.value) return
+      if (!modEditando.value) return true
       for (const p of planesModulo.value) {
-        await fetch(API + `/api/admin/gestion/catalogo/modulos/${modEditando.value.id}/planes`, {
-          method: 'POST', headers: authHeaders(),
-          body: JSON.stringify({ tipo: p.tipo, periodos: Math.max(1, Number(p.periodos) || 1), precio: Number(p.precio) || 0 })
-        })
+        if (!(await guardarPlanApi(p))) return false
       }
+      return true
     }
 
     async function quitarPlan(p) {
@@ -2240,15 +2344,16 @@ createApp({
         clave: m.clave, nombre: m.nombre, version: m.version, desarrollador: m.desarrollador,
         fechaPublicacion: m.fechaPublicacion || null,
         origen: m.origen, tipo: m.tipo, precio: m.precio, descripcion: m.descripcion,
-        linkDescarga: m.linkDescarga, linkRepositorio: m.linkRepositorio, activo: !!m.activo
+        linkDescarga: m.linkDescarga, linkRepositorio: m.linkRepositorio, activo: !!m.activo,
+        capa: m.capa || '', clasificacion: m.clasificacion || ''
       }
       const r = await fetch(API + `/api/admin/gestion/catalogo/modulos/${m.id}`, {
         method:'PUT', headers: authHeaders(), body: JSON.stringify(body) })
       const d = await r.json().catch(() => ({}))
       if (!r.ok && d.ok === false) error.value = tratarError(d, 'No se pudo guardar el modulo')
       else {
-        // Los planes editados en la tabla se aplican junto con el modulo.
-        await guardarPlanesEditados()
+        // Si un plan falla, el modal sigue abierto con el motivo real del backend.
+        if (!(await guardarPlanesEditados())) return
         modEditando.value = null
         cargar()
       }
@@ -3025,6 +3130,9 @@ createApp({
       licEditando, licViendo, modEditando, paqEditando, catalogo, catalogoPublico, salud, valoraciones, valDestino, opcionesModulos,
       moduloParaAgregar, mostrarClaveManual, modulosNoSeleccionados, agregarModuloLic,
       login, nueva, nuevoP, nuevoM, nuevaV,
+      // REQ-HUB-CAT-01/03/04: alta con planes, clasificación e imágenes
+      nuevoIcono, nuevasFotos, inputIconoNuevo, inputFotosNuevo,
+      CAPAS_MODULO, CLASIFICACIONES_MODULO, cambiarIconoNuevo, cambiarFotosNuevas, sugerenciaAnual, subirArchivoAlta,
       hacerLogin, logout, cargar,
       crearLicencia, crearPaquete, crearModulo, crearVersion, verDisp, desactivar, eliminarMaq,
       editarLic, guardarLic, revocarLic, verLic, editarDesdeVer, terminoDe,

@@ -102,6 +102,9 @@ public class ModuloPlanService {
         o.put("periodos", p.getPeriodos());
         o.put("vigenciaDias", p.vigenciaDias(tope));
         o.put("vigente", p.isActivo());
+        // REQ-HUB-CAT-02: el panel distingue precio fijado a mano de precio
+        // derivado del factor (para no pisar el del usuario al guardar).
+        o.put("precioManual", p.esPrecioManual());
         o.put("etiqueta", etiqueta(p.getTipo(), p.getPeriodos(), tope));
         o.put("gratuito", listo.compareTo(BigDecimal.ZERO) == 0
                 && p.getTipo() != ModuloPlan.TipoPlan.PERMANENTE);
@@ -221,27 +224,33 @@ public class ModuloPlanService {
                     + " años (tope configurado en el Hub).");
         }
         BigDecimal precio = precioDe(body.get("precio"));
+        boolean explicito = body.get("precio") != null && precio.signum() > 0;
         // REQ-HUB-QA-02-03 (F-03): un plan de un modulo PAGA no puede nacer a
         // cero por ausencia de dato. Antes precioDe(null) devolvia ZERO y el
         // módulo quedaba regalado en la Tienda sin que nadie lo notara.
         if (modulo.getTipo() == com.idastasoft.licencias.model.ModuloCatalogo.TipoLicencia.PAGA
-                && (body.get("precio") == null || precio.signum() <= 0)) {
+                && !explicito) {
             throw new IllegalArgumentException("El precio del plan debe ser mayor a 0 para un modulo de pago.");
         }
+        validarRango(precio);
 
         List<ModuloPlan> delModulo = repo.findByModuloIdOrderByOrdenAscIdAsc(modulo.getId());
 
-        // El precio ANUAL no se escribe a mano (REQ-HUBPAQ-01): se deriva del
-        // MENSUAL con el factor que configuro el admin. Si no hay mensual, se
-        // rechaza con motivo claro en vez de guardar un precio inventado.
+        // REQ-HUB-CAT-02: el ANUAL se deriva del MENSUAL con el factor del Hub
+        // SALVO que el admin lo haya fijado a mano (precioManual=true). Así la
+        // sugerencia sigue siendo útil sin sobrescribir una decisión commercial.
+        boolean manual = false;
         if (tipo == ModuloPlan.TipoPlan.ANUAL) {
-            ModuloPlan mensual = delModulo.stream()
-                    .filter(x -> x.getTipo() == ModuloPlan.TipoPlan.MENSUAL).findFirst().orElse(null);
-            if (mensual == null || mensual.getPrecio() == null) {
-                throw new IllegalArgumentException(
-                        "Fije primero el precio MENSUAL del modulo: el precio ANUAL se calcula solo.");
+            manual = Boolean.TRUE.equals(body.get("precioManual")) && explicito;
+            if (!manual) {
+                ModuloPlan mensual = delModulo.stream()
+                        .filter(x -> x.getTipo() == ModuloPlan.TipoPlan.MENSUAL).findFirst().orElse(null);
+                if (mensual == null || mensual.getPrecio() == null) {
+                    throw new IllegalArgumentException(
+                            "Fije primero el precio MENSUAL del modulo: el precio ANUAL se calcula solo.");
+                }
+                precio = anualDe(mensual.getPrecio());
             }
-            precio = anualDe(mensual.getPrecio());
         }
 
         ModuloPlan p = delModulo.stream().filter(x -> x.getTipo() == tipo).findFirst().orElse(null);
@@ -254,6 +263,7 @@ public class ModuloPlanService {
         p.setPeriodos(tipo == ModuloPlan.TipoPlan.PERMANENTE || tipo == ModuloPlan.TipoPlan.TRIENAL
                 ? 1 : Math.max(1, periodos));
         p.setPrecio(precio);
+        p.setPrecioManual(tipo == ModuloPlan.TipoPlan.ANUAL && manual);
         p.setActivo(!Boolean.FALSE.equals(body.get("activo")));
         ModuloPlan guardado = repo.save(p);
 
@@ -275,6 +285,14 @@ public class ModuloPlanService {
                                   BigDecimal mensual, boolean activo) {
         ModuloPlan anual = delModulo.stream()
                 .filter(x -> x.getTipo() == ModuloPlan.TipoPlan.ANUAL).findFirst().orElse(null);
+        if (anual != null && anual.esPrecioManual()) {
+            // Lo fijó el admin: solo se mantiene la vigencia, NUNCA el precio.
+            if (anual.isActivo() != activo) {
+                anual.setActivo(activo);
+                repo.save(anual);
+            }
+            return;
+        }
         if (anual == null) {
             anual = new ModuloPlan();
             anual.setModulo(modulo);
@@ -283,8 +301,46 @@ public class ModuloPlanService {
         anual.setTipo(ModuloPlan.TipoPlan.ANUAL);
         anual.setPeriodos(1);
         anual.setPrecio(anualDe(mensual));
+        anual.setPrecioManual(Boolean.FALSE);
         anual.setActivo(activo);
         repo.save(anual);
+    }
+
+    /**
+     * REQ-HUB-CAT-05: valida TODOS los precios del alta antes de escribir
+     * nada. Así un precio inválido no deja un módulo creado a medias sin planes
+     * (aunque el controller tenga una transacción propia).
+     */
+    // Sin @Transactional: es validación pura. Con readOnly=true dentro de la
+    // transacción del controller, un rechazo marcaba rollback-only y el 400 se
+    // volvía 500 (misma clase de bug de §11.413/§11.449/§11.538).
+    public void validarPlanesDeAlta(ModuloCatalogo modulo, Map<String, BigDecimal> precios) {
+        for (Map.Entry<String, BigDecimal> e : precios.entrySet()) {
+            BigDecimal p = e.getValue();
+            if (p == null) continue; // plan NO ofrecido: ni se valida su periodicidad
+            ModuloPlan.TipoPlan t = parseTipo(e.getKey());
+            exigirPeriodicidadDelTier(modulo, t);
+            if (modulo != null && modulo.getTipo() == ModuloCatalogo.TipoLicencia.PAGA && p.signum() <= 0) {
+                throw new IllegalArgumentException("El precio del plan " + e.getKey()
+                        + " debe ser mayor a 0 para un modulo de pago.");
+            }
+            validarRango(p);
+        }
+        if (precios.get("ANUAL") != null && precios.get("MENSUAL") == null) {
+            throw new IllegalArgumentException(
+                    "Fije primero el precio MENSUAL del modulo: el precio ANUAL se calcula solo.");
+        }
+    }
+
+    /** Rango de la columna NUMERIC(12,2): nunca dejar que el driver redondee en silencio. */
+    private void validarRango(BigDecimal precio) {
+        if (precio == null) return;
+        if (precio.scale() > 2) {
+            throw new IllegalArgumentException("El precio debe tener maximo 2 decimales.");
+        }
+        if (precio.compareTo(new BigDecimal("99999999.99")) > 0) {
+            throw new IllegalArgumentException("El precio excede el maximo permitido (S/ 99,999,999.99).");
+        }
     }
 
     @Transactional

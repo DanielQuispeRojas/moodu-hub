@@ -42,6 +42,14 @@ public class ModuloPlan {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal precio = BigDecimal.ZERO;
 
+    /**
+     * REQ-HUB-CAT-02: el ANUAL puede fijarse a mano o derivarse del MENSUAL con
+     * el factor del Hub. Wrapper nullable: una fila legacy se lee como
+     * automático (false) sin romper por un primitivo con NULL.
+     */
+    @Column(nullable = true)
+    private Boolean precioManual = Boolean.FALSE;
+
     /** Periodos que cubre (1 = 1 mes / 1 anio). TRIENAL siempre usa 1. */
     @Column(nullable = false)
     private int periodos = 1;
@@ -85,6 +93,9 @@ public class ModuloPlan {
     public void setTipo(TipoPlan tipo) { this.tipo = tipo; }
     public BigDecimal getPrecio() { return precio; }
     public void setPrecio(BigDecimal precio) { this.precio = precio; }
+    public Boolean getPrecioManual() { return precioManual; }
+    public void setPrecioManual(Boolean precioManual) { this.precioManual = precioManual; }
+    public boolean esPrecioManual() { return Boolean.TRUE.equals(precioManual); }
     public int getPeriodos() { return periodos; }
     public void setPeriodos(int periodos) { this.periodos = periodos; }
     public int getOrden() { return orden; }

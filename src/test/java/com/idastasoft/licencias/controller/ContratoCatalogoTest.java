@@ -64,12 +64,35 @@ class ContratoCatalogoTest {
         assertEquals(1, mods.size());
         Map<String, Object> x = mods.get(0);
         for (String clave : List.of("clave", "nombre", "tipo", "precio", "precioLegacy",
-                "precioConcuerda", "planes", "tieneManual", "valoracion", "dispositivosIncluidos")) {
+                "precioConcuerda", "planes", "tieneManual", "valoracion", "dispositivosIncluidos",
+                "capa", "clasificacion")) {
             assertTrue(x.containsKey(clave), "falta la clave de contrato: " + clave);
         }
         assertEquals("almacen", x.get("clave"));
         assertNotNull(x.get("precioConcuerda"));
         assertEquals(1, ((List<?>) x.get("planes")).size());
+        assertNull(x.get("capa"), "un módulo legacy sin capa se publica como null");
+        assertNull(x.get("clasificacion"));
+    }
+
+    @Test
+    void catalogoPublico_exponeCapaYClasificacionDelNuevoAlta() {
+        ModuloCatalogoRepo repo = mock(ModuloCatalogoRepo.class);
+        ModuloCatalogo m = new ModuloCatalogo();
+        m.setId(2L);
+        m.setClave("caja");
+        m.setNombre("Caja operativa");
+        m.setTipo(ModuloCatalogo.TipoLicencia.PAGA);
+        m.setOrigen(ModuloCatalogo.OrigenModulo.OFICIAL);
+        m.setCapa(com.idastasoft.licencias.model.CapaModulo.OPERACION);
+        m.setClasificacion(com.idastasoft.licencias.model.ClasificacionModulo.TRANSVERSAL);
+        m.setPrecio(new BigDecimal("39"));
+        when(repo.findAll()).thenReturn(List.of(m));
+
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> mods = (List<Map<String, Object>>) controller(repo).listarModulos().getBody();
+        assertEquals("OPERACION", mods.get(0).get("capa"));
+        assertEquals("TRANSVERSAL", mods.get(0).get("clasificacion"));
     }
 
     @Test

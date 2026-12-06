@@ -1,5 +1,7 @@
 package com.idastasoft.licencias.controller;
 
+import com.idastasoft.licencias.model.CapaModulo;
+import com.idastasoft.licencias.model.ClasificacionModulo;
 import com.idastasoft.licencias.model.Desarrollador;
 import com.idastasoft.licencias.model.Licencia;
 import com.idastasoft.licencias.model.ModuloCatalogo;
@@ -285,6 +287,7 @@ public class AdminGestionController {
     }
 
     @PostMapping("/catalogo/modulos")
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
     public ResponseEntity<?> crearModuloCatalogo(@RequestBody Map<String, Object> body) {
         try {
             // REQ-HUB-QA-02-04 (F-04): una clave repetida es un rechazo de
@@ -296,12 +299,31 @@ public class AdminGestionController {
             }
             ModuloCatalogo m = new ModuloCatalogo();
             aplicarCamposModulo(m, body);
+            // REQ-HUB-CAT-01: validar TODO antes de escribir. Si algun precio es
+            // invalido no queda un modulo a medio crear con planes ausentes.
+            Map<String, BigDecimal> precios = preciosDeAlta(body, m);
+            planService.validarPlanesDeAlta(m, precios);
             ModuloCatalogo guardado = moduloRepo.save(m);
+            for (Map.Entry<String, BigDecimal> e : precios.entrySet()) {
+                if (e.getValue() == null) continue; // plan no ofrecido
+                Map<String, Object> plan = new LinkedHashMap<>();
+                plan.put("tipo", e.getKey());
+                plan.put("periodos", 1);
+                plan.put("precio", e.getValue());
+                if ("ANUAL".equals(e.getKey())) plan.put("precioManual", Boolean.TRUE);
+                planService.guardar(guardado, plan);
+            }
+            // H-04: el campo legacy sigue siendo diagnostico; se sincroniza con
+            // el plan de entrada para que el panel no muestre "precio divergente".
+            List<Map<String, Object>> planes = planService.planesPublicos(guardado.getId(), guardado);
+            guardado.setPrecio(planService.precioDeEntrada(planes, guardado, guardado.getPrecio()));
+            moduloRepo.save(guardado);
             // REQ-AYU-02: un modulo oficial dado de alta despues del arranque
             // recibe su guia de fabrica en el mismo acto (nunca sobreescribe).
             manualService.sembrarParaModulo(guardado);
             auditar("CREAR", "ModuloCatalogo", String.valueOf(guardado.getId()),
-                    "clave=" + guardado.getClave() + " tipo=" + guardado.getTipo());
+                    "clave=" + guardado.getClave() + " tipo=" + guardado.getTipo()
+                            + " capa=" + guardado.capaTexto() + " clasificacion=" + guardado.clasificacionTexto());
             return ResponseEntity.ok(guardado);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", e.getMessage()));
@@ -566,6 +588,34 @@ public class AdminGestionController {
         }
     }
 
+    /**
+     * REQ-HUB-CAT-01: los tres precios del alta. Un valor ausente/vacio significa
+     * "plan no ofrecido" (null), no cero. Clientes viejos que solo envian el
+     * precio legacy siguen obteniendo un TRIENAL con ese precio.
+     */
+    private Map<String, BigDecimal> preciosDeAlta(Map<String, Object> body, ModuloCatalogo m) {
+        Map<String, BigDecimal> out = new LinkedHashMap<>();
+        if (m.getTipo() == ModuloCatalogo.TipoLicencia.GRATIS) return out;
+        out.put("MENSUAL", precioDeAlta(body.get("precioMensual")));
+        out.put("ANUAL", precioDeAlta(body.get("precioAnual")));
+        out.put("TRIENAL", precioDeAlta(body.get("precioTrienal")));
+        if (out.values().stream().allMatch(java.util.Objects::isNull) && body.get("precio") != null) {
+            out.put("TRIENAL", precioDeAlta(body.get("precio")));
+        }
+        return out;
+    }
+
+    private BigDecimal precioDeAlta(Object valor) {
+        if (valor == null) return null;
+        String s = String.valueOf(valor).trim();
+        if (s.isEmpty()) return null;
+        try {
+            return new BigDecimal(s);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Precio invalido: use un numero.");
+        }
+    }
+
     private void aplicarCamposModulo(ModuloCatalogo m, Map<String, Object> body) {
         if (body.containsKey("clave")) m.setClave((String) body.get("clave"));
         if (body.containsKey("nombre")) m.setNombre((String) body.get("nombre"));
@@ -583,6 +633,11 @@ public class AdminGestionController {
         }
         if (body.containsKey("origen")) m.setOrigen(ModuloCatalogo.OrigenModulo.valueOf(((String) body.get("origen")).toUpperCase()));
         if (body.containsKey("tipo")) m.setTipo(ModuloCatalogo.TipoLicencia.valueOf(((String) body.get("tipo")).toUpperCase()));
+        // REQ-HUB-CAT-03: capa y clasificacion son del catalogo, no permisos.
+        // El parseo tolerante acepta "administracion"/"ADMINISTRACION" y deja
+        // null (sin clasificar) para los modulos legacy.
+        if (body.containsKey("capa")) m.setCapa(CapaModulo.parse(body.get("capa")));
+        if (body.containsKey("clasificacion")) m.setClasificacion(ClasificacionModulo.parse(body.get("clasificacion")));
         if (body.containsKey("precio")) m.setPrecio(BigDecimal.valueOf(Double.parseDouble(String.valueOf(body.getOrDefault("precio", 0)))));
         if (body.containsKey("linkDescarga")) m.setLinkDescarga((String) body.get("linkDescarga"));
         if (body.containsKey("linkRepositorio")) m.setLinkRepositorio((String) body.get("linkRepositorio"));

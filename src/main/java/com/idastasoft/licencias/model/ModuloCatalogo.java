@@ -40,6 +40,19 @@ public class ModuloCatalogo {
     @Column(columnDefinition = "TEXT")
     private String iconoUrl;
 
+    /**
+     * Capa (tier operativo) y clasificación comercial del módulo (REQ-HUB-CAT-03).
+     * Nullable a propósito: los módulos ya publicados no se clasifican de golpe
+     * y {@code ddl-auto=update} no reescribe restricciones en tablas con datos.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private CapaModulo capa;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private ClasificacionModulo clasificacion;
+
     /** Ids de fotos para la galeria (no se serializan los bytes). */
     @Transient
     private java.util.List<Long> fotoIds;
@@ -138,6 +151,13 @@ public class ModuloCatalogo {
     public void setImagen(String imagen) { this.imagen = imagen; }
     public String getIconoUrl() { return iconoUrl; }
     public void setIconoUrl(String iconoUrl) { this.iconoUrl = iconoUrl; }
+    public CapaModulo getCapa() { return capa; }
+    public void setCapa(CapaModulo capa) { this.capa = capa; }
+    public ClasificacionModulo getClasificacion() { return clasificacion; }
+    public void setClasificacion(ClasificacionModulo clasificacion) { this.clasificacion = clasificacion; }
+    /** Texto para el panel/API: legacy sin dato se dice "Sin clasificar". */
+    public String capaTexto() { return capa == null ? null : capa.name(); }
+    public String clasificacionTexto() { return clasificacion == null ? null : clasificacion.name(); }
     public java.util.List<Long> getFotoIds() { return fotoIds; }
     public void setFotoIds(java.util.List<Long> fotoIds) { this.fotoIds = fotoIds; }
     public java.util.List<java.util.Map<String, Object>> getPlanes() { return planes; }

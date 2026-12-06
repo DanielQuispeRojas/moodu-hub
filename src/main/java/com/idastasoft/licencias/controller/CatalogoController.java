@@ -88,6 +88,10 @@ public class CatalogoController {
         out.put("fechaPublicacion", m.getFechaPublicacion() != null ? m.getFechaPublicacion().toString() : null);
         out.put("origen", m.getOrigen().name());
         out.put("tipo", m.getTipo().name());
+        // REQ-HUB-CAT-03: clasificación del catálogo. null = módulo legacy sin
+        // clasificar (la Tienda decide cómo mostrarlo, nunca inventa un valor).
+        out.put("capa", m.capaTexto());
+        out.put("clasificacion", m.clasificacionTexto());
         // H-04: una sola verdad de precio. Si el modulo tiene planes propios,
         // el campo legacy NO se publica como precio (divergia: almacen 3000 vs
         // planes 120/1200). Se conserva solo como diagnostico.
