@@ -42,7 +42,7 @@ public class ParametroService {
             "https://github.com/DanielQuispeRojas/moodu_normativas.git";
     public static final String NORMATIVAS_MANIFEST_URL_DEFAULT =
             "https://raw.githubusercontent.com/DanielQuispeRojas/moodu_normativas/main/manifest.json";
-    public static final String NORMATIVAS_VERSION_DEFAULT = "2026.1";
+    public static final String NORMATIVAS_VERSION_DEFAULT = "2026.2";
     /**
      * Factor del precio ANUAL: {@code anual = mensual × factor} (REQ-HUBPAQ-01).
      * Lo ingresa el admin; default 10 (el modelo documentado de 10 mensualidades).
