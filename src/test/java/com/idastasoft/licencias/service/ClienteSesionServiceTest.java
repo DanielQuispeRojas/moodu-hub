@@ -61,4 +61,16 @@ class ClienteSesionServiceTest {
         assertThrows(IllegalArgumentException.class, () -> service.emitir("   "));
         assertEquals(0, service.activas());
     }
+
+    @Test
+    void revocarTodas_cierraSesionesDelCorreoPeroNoLasDeOtros() {
+        String propio = service.emitir("cliente@ejemplo.com");
+        String otro = service.emitir("otro@ejemplo.com");
+
+        service.revocarTodas("CLIENTE@ejemplo.com");
+
+        assertFalse(service.autoriza(propio, "cliente@ejemplo.com"));
+        assertTrue(service.autoriza(otro, "otro@ejemplo.com"));
+        assertEquals(1, service.activas());
+    }
 }

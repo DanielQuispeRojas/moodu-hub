@@ -120,35 +120,12 @@ public class LicenciasServerApplication {
         return bean;
     }
 
-    // H-10: Comprape es un modulo OFICIAL del catalogo. Sin esta entrada el
-    // desktop no lo muestra (bloqueo por licencia del core §11.42) y la
-    // tarjeta "Comprape" del panel no tiene a donde apuntar. Se siembra SOLO
-    // si falta; nunca sobrescribe lo que el admin ya edito. El plan GRATUITO
-    // (20 items / 15 dias) se gestiona por licencia (PlanComprape), no aqui.
-    @Bean
-    public CommandLineRunner registrarModuloComprape(
-            com.idastasoft.licencias.repository.ModuloCatalogoRepo repo) {
-        return args -> {
-            try {
-                if (repo.findByClave("comprape") != null) return;
-                var m = new com.idastasoft.licencias.model.ModuloCatalogo();
-                m.setClave("comprape");
-                m.setNombre("Comprape");
-                m.setDescripcion("Tienda mayorista: publica tu mercaderia al por mayor y gestiona tu perfil de comprador.");
-                m.setDesarrollador("idastaSoft");
-                m.setOrigen(com.idastasoft.licencias.model.ModuloCatalogo.OrigenModulo.OFICIAL);
-                m.setTipo(com.idastasoft.licencias.model.ModuloCatalogo.TipoLicencia.GRATIS);
-                m.setPrecio(java.math.BigDecimal.ZERO);
-                m.setVersion("0.1.0");
-                m.setFechaPublicacion(java.time.LocalDate.now());
-                m.setActivo(true);
-                repo.save(m);
-                System.out.println("[Hub] HUB-10: modulo 'comprape' registrado en el catalogo.");
-            } catch (Exception e) {
-                System.err.println("[Hub] HUB-10: no se pudo registrar comprape: " + e.getMessage());
-            }
-        };
-    }
+    // HUB-COMPRAPE-SEED-01 (2026-12-06): se RETIRO el seeder de comprape.
+    // Antes este CommandLineRunner volvia a insertar el modulo en CADA arranque
+    // (cada deploy del Hub), por lo que borrarlo del catalogo lo resucitaba.
+    // Hoy ningun runner crea modulos: Comprape se da de alta manualmente desde
+    // el panel si el admin lo quiere. El plan (GRATUITO/PLUS, 20 items/15 dias)
+    // sigue viviendo en plan_comprape por licencia, no en el catalogo.
 
     // R2 cost-plus: al arrancar, corrige precio de Recepción a 3500 si aún está en 1500 (instalaciones viejas)
     @Bean

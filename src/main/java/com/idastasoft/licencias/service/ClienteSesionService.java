@@ -77,6 +77,17 @@ public class ClienteSesionService {
         expiraPorToken.remove(token);
     }
 
+    /**
+     * REQ-HUB-RECUP-03 / HUB-BAJA-02: revoca TODAS las sesiones del correo
+     * (cambio de clave o baja de cuenta), no solo la pestaña actual.
+     */
+    public void revocarTodas(String correo) {
+        if (correo == null || correo.isBlank()) return;
+        String normalizado = correo.trim().toLowerCase();
+        correosPorToken.entrySet().removeIf(e -> normalizado.equals(e.getValue()));
+        expiraPorToken.keySet().removeIf(t -> !correosPorToken.containsKey(t));
+    }
+
     /** Cantidad de sesiones vigentes (diagnostico / tests). */
     public int activas() {
         limpiarVencidos();

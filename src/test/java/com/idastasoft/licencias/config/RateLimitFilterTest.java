@@ -73,4 +73,22 @@ class RateLimitFilterTest {
         filtro.doFilter(b, resB, chainCon(200));
         assertEquals(200, resB.getStatus());
     }
+
+    @Test
+    void enCodigoPorCorreoElExitoNoLimpiaElContador() throws Exception {
+        RateLimitFilter filtro = new RateLimitFilter();
+        // Dos fallos, un exito que NO debe limpiar, y un tercer fallo: bloquea.
+        for (int i = 0; i < 2; i++) {
+            filtro.doFilter(req("/api/cliente/recuperacion/solicitar"),
+                    new MockHttpServletResponse(), chainCon(503));
+        }
+        MockHttpServletResponse ok = new MockHttpServletResponse();
+        filtro.doFilter(req("/api/cliente/recuperacion/solicitar"), ok, chainCon(200));
+        assertEquals(200, ok.getStatus());
+        filtro.doFilter(req("/api/cliente/recuperacion/solicitar"),
+                new MockHttpServletResponse(), chainCon(503));
+        MockHttpServletResponse bloqueado = new MockHttpServletResponse();
+        filtro.doFilter(req("/api/cliente/recuperacion/solicitar"), bloqueado, chainCon(200));
+        assertEquals(429, bloqueado.getStatus());
+    }
 }

@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -46,7 +47,17 @@ public class RateLimitFilter extends OncePerRequestFilter {
             new Regla("/api/cliente/registro", 10, "cliente-registro"),
             new Regla("/api/licencias/activar-gratuito", 10, "activar-gratuito"),
             new Regla("/api/licencias/validar", 20, "validar"),
+            // REQ-HUB-RECUP-01 / HUB-CUENTA-BAJA-01: el codigo por correo no
+            // puede convertirse en un envio ilimitado por IP.
+            new Regla("/api/cliente/recuperacion/solicitar", 3, "recup-solicitar"),
+            new Regla("/api/cliente/recuperacion/confirmar", 5, "recup-confirmar"),
+            new Regla("/api/cliente/cuenta/solicitar-baja", 3, "baja-solicitar"),
+            new Regla("/api/cliente/cuenta/confirmar-baja", 5, "baja-confirmar"),
     };
+
+    /** En codigos por correo el exito NO limpia: si no, pedir/confirmar/pedir sortea el limite. */
+    private static final Set<String> NO_LIMPIAR = Set.of(
+            "recup-solicitar", "recup-confirmar", "baja-solicitar", "baja-confirmar");
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
@@ -74,8 +85,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         chain.doFilter(request, capturado);
         if (capturado.getStatus() >= 400) {
             synchronized (historial) { historial.addLast(Instant.now().toEpochMilli()); }
-        } else {
+        } else if (!NO_LIMPIAR.contains(regla.grupo())) {
             // Un exito limpia la cuenta: no castigamos a quien hace lo correcto.
+            // Excepto en codigos por correo: pedir/confirmar/pedir sortearia el limite.
             synchronized (historial) { historial.clear(); }
         }
     }

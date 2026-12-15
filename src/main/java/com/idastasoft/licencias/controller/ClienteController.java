@@ -1,11 +1,14 @@
 package com.idastasoft.licencias.controller;
 
+import com.idastasoft.licencias.model.ClienteCodigo;
 import com.idastasoft.licencias.model.ClienteUsuario;
 import com.idastasoft.licencias.model.Licencia;
 import com.idastasoft.licencias.model.Maquina;
 import com.idastasoft.licencias.repository.ClienteUsuarioRepo;
 import com.idastasoft.licencias.repository.LicenciaRepo;
 import com.idastasoft.licencias.repository.MaquinaRepo;
+import com.idastasoft.licencias.service.ClienteCodigoService;
+import com.idastasoft.licencias.service.ClienteCuentaService;
 import com.idastasoft.licencias.service.ClienteSesionService;
 import com.idastasoft.licencias.service.LicenciaService;
 import org.springframework.http.ResponseEntity;
@@ -27,12 +30,16 @@ public class ClienteController {
     private final PasswordEncoder passwordEncoder;
     private final com.idastasoft.licencias.repository.PaqueteRepo paqueteRepo;
     private final ClienteSesionService sesiones;
+    private final ClienteCodigoService codigos;
+    private final ClienteCuentaService cuenta;
 
     public ClienteController(ClienteUsuarioRepo clienteRepo, LicenciaRepo licenciaRepo,
                              MaquinaRepo maquinaRepo, LicenciaService licenciaService,
                              PasswordEncoder passwordEncoder,
                              com.idastasoft.licencias.repository.PaqueteRepo paqueteRepo,
-                             ClienteSesionService sesiones) {
+                             ClienteSesionService sesiones,
+                             ClienteCodigoService codigos,
+                             ClienteCuentaService cuenta) {
         this.clienteRepo = clienteRepo;
         this.licenciaRepo = licenciaRepo;
         this.maquinaRepo = maquinaRepo;
@@ -40,6 +47,8 @@ public class ClienteController {
         this.passwordEncoder = passwordEncoder;
         this.paqueteRepo = paqueteRepo;
         this.sesiones = sesiones;
+        this.codigos = codigos;
+        this.cuenta = cuenta;
     }
 
     /** H-02: todo dato del cliente necesita sesion, no solo el correo de la URL. */
@@ -145,5 +154,80 @@ public class ClienteController {
                 "mensaje", "No se pudo eliminar: primero desvincula la maquina o no existe."));
         }
         return ResponseEntity.ok(Map.of("ok", true, "mensaje", "Registro eliminado."));
+    }
+
+    // ── REQ-HUB-RECUP-01: recuperacion de clave de la cuenta cliente ──
+    /** Siempre 200 generico: no se puede enumerar si el correo existe. */
+    @PostMapping("/recuperacion/solicitar")
+    public ResponseEntity<?> solicitarRecuperacion(@RequestBody Map<String, String> body) {
+        String correo = body.getOrDefault("correo", "");
+        if (correo.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", "Correo requerido."));
+        }
+        return respuestaDeEnvio(codigos.enviar(correo, ClienteCodigo.TIPO_RECUPERACION),
+                "Si el correo esta registrado, enviamos un codigo de recuperacion.");
+    }
+
+    @PostMapping("/recuperacion/confirmar")
+    public ResponseEntity<?> confirmarRecuperacion(@RequestBody Map<String, String> body) {
+        String correo = body.getOrDefault("correo", "");
+        String codigo = body.getOrDefault("codigo", "");
+        String claveNueva = body.getOrDefault("claveNueva", "");
+        if (correo.isBlank() || codigo.isBlank() || claveNueva.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false,
+                    "mensaje", "Correo, codigo y nueva clave requeridos."));
+        }
+        if (claveNueva.length() < 8) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false,
+                    "mensaje", "La contrasena debe tener al menos 8 caracteres."));
+        }
+        try {
+            cuenta.cambiarClave(correo, codigo, claveNueva);
+            return ResponseEntity.ok(Map.of("ok", true,
+                    "mensaje", "Contrasena actualizada. Inicie sesion nuevamente."));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", e.getMessage()));
+        }
+    }
+
+    // ── HUB-CUENTA-BAJA-01: baja de cuenta con doble opt-in ──
+    @PostMapping("/cuenta/solicitar-baja")
+    public ResponseEntity<?> solicitarBaja(
+            @RequestHeader(value = "X-Cliente-Token", required = false) String token) {
+        String correo = sesiones.correoDe(token, null);
+        if (correo == null) return noAutorizado();
+        return respuestaDeEnvio(codigos.enviar(correo, ClienteCodigo.TIPO_BAJA),
+                "Enviamos un codigo a tu correo para confirmar la baja de la cuenta.");
+    }
+
+    @PostMapping("/cuenta/confirmar-baja")
+    public ResponseEntity<?> confirmarBaja(@RequestBody Map<String, String> body,
+                                           @RequestHeader(value = "X-Cliente-Token", required = false) String token) {
+        String correo = body.getOrDefault("correo", "");
+        String codigoBaja = body.getOrDefault("codigoBaja", "");
+        String codigoRec = body.getOrDefault("codigoRecuperacion", "");
+        if (correo.isBlank() || codigoBaja.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", "Correo y codigo requeridos."));
+        }
+        String autorizado = sesiones.correoDe(token, correo);
+        if (autorizado == null && codigoRec.isBlank()) return noAutorizado();
+        try {
+            cuenta.bajaCuenta(correo, codigoBaja, codigoRec);
+            return ResponseEntity.ok(Map.of("ok", true,
+                    "mensaje", "Tu cuenta del Hub se elimino. Tu licencia sigue activa."));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", e.getMessage()));
+        }
+    }
+
+    private ResponseEntity<?> respuestaDeEnvio(ClienteCodigoService.ResultadoEnvio r, String mensajeGenerico) {
+        if (r.limitado()) {
+            return ResponseEntity.status(429).header("Retry-After", "900")
+                    .body(Map.of("ok", false, "mensaje", r.mensaje()));
+        }
+        if (!r.ok()) {
+            return ResponseEntity.status(503).body(Map.of("ok", false, "mensaje", r.mensaje()));
+        }
+        return ResponseEntity.ok(Map.of("ok", true, "mensaje", mensajeGenerico));
     }
 }
